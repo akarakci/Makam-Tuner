@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e1a17">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Makam Tuner</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root {
+    --bg: #14110f; --panel: #1e1a17; --line: #3a322c; --ink: #f2e9df; --dim: #8c8076;
+    --accent: #d9a35b; --ok: #6fcf8e; --warn: #e07a5f;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.4 -apple-system, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+         min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
+         padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  header { background: var(--panel); border-bottom: 1px solid var(--line); }
+  .bar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
+  .bar h1 { font-size: 17px; margin: 0; font-weight: 600; letter-spacing: .02em; color: var(--accent); flex: 1; }
+  .bar .mode { color: var(--dim); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55vw; }
+  button { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+           border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+  button.icon { font-size: 18px; line-height: 1; padding: 7px 10px; }
+  #settings { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px 16px;
+              padding: 4px 16px 16px; }
+  #settings[hidden] { display: none; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 11px;
+          text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+  select:disabled { opacity: .35; }
+  select, input { background: var(--bg); color: var(--ink); border: 1px solid var(--line);
+          border-radius: 6px; padding: 8px; font: inherit; font-size: 15px; width: 100%; min-width: 0; }
+  #settings .wide { grid-column: 1 / -1; display: flex; gap: 10px; flex-wrap: wrap; }
+  #octave.hint { color: var(--dim); }
+  main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+         padding: 12px 10px; min-height: 0; }
+  .names { display: grid; grid-template-columns: 1fr minmax(0, 2.2fr) 1fr; align-items: center;
+           gap: 12px; width: min(980px, 100%); height: clamp(64px, 14vw, 96px); }
+  .side { color: var(--dim); font-size: clamp(13px, 2.6vw, 21px); opacity: .55; white-space: nowrap;
+          overflow: hidden; text-overflow: ellipsis; }
+  .side.prev { text-align: right; } .side.next { text-align: left; }
+  #stage { position: relative; height: 100%; overflow: hidden;
+           -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+                   mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+  .pname { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+           white-space: nowrap; font-size: var(--name-size); font-weight: 600; letter-spacing: -.005em;
+           transition: opacity .35s ease, color .15s; }
+  :root { --name-size: clamp(34px, 8.5vw, 60px); }
+  .pname.idle { color: var(--line) !important; }
+  #octave { color: var(--accent); font-size: clamp(14px, 3vw, 18px); text-align: center; height: 22px; }
+  .dialwrap { position: relative; width: min(720px, 100%); margin-top: 4px; }
+  svg#dial { position: relative; z-index: 1; width: 100%; height: auto; display: block; }
+  /* Solfège note in the middle of the dial; sits under the needle */
+  #note { position: absolute; z-index: 0; left: 0; right: 0; top: 53%; height: 1.3em;
+          transform: translateY(-50%); font-size: clamp(30px, 8vw, 58px); pointer-events: none; }
+  .nname { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+           gap: .04em; font-weight: 600; white-space: nowrap; transition: opacity .35s ease, color .15s; }
+  .nname.idle { color: var(--line) !important; }
+  .nname svg { height: .92em; width: auto; overflow: visible; margin-bottom: .32em; }
+  .nname .off { font-size: .45em; font-weight: 500; margin-bottom: .9em; }
+  .readout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 12px;
+             width: min(720px, 100%); color: var(--dim); font-variant-numeric: tabular-nums; margin-top: 4px; }
+  .readout span { text-align: center; white-space: nowrap; }
+  .readout b { color: var(--ink); font-weight: 500; }
+  .readout i { font-style: normal; }
+  @media (max-width: 560px) {
+    .readout { grid-template-columns: repeat(2, minmax(0, 1fr)); font-size: 14px; }
+  }
+  footer { padding: 10px 16px; border-top: 1px solid var(--line); color: var(--dim); font-size: 13px;
+           display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  #err.note { color: #c9c0ff; }
+  #err { color: var(--warn); }
+  #level { width: 100px; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  #level i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .08s; }
+  /* Start screen: phones only allow the microphone after a tap */
+  #start { position: fixed; inset: 0; z-index: 10; background: rgba(20, 17, 15, .94);
+           display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+           padding: 24px; text-align: center; }
+  #start[hidden] { display: none; }
+  #start h2 { color: var(--accent); margin: 0; font-size: 26px; font-weight: 600; }
+  #start p { color: var(--dim); max-width: 340px; margin: 0; }
+  #start .go { font-size: 19px; padding: 14px 30px; border-color: var(--accent); color: var(--accent); }
+  #start .demo { color: var(--dim); }
+  #start .msg { color: var(--warn); min-height: 1.4em; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>Makam Tuner</h1>
+    <span class="mode" id="modeLabel"></span>
+    <button class="icon" id="gear" aria-label="settings" aria-expanded="false">⚙︎</button>
+  </div>
+  <div id="settings" hidden>
+    <label><span data-t="ahenk"></span> <select id="ahenk"></select></label>
+    <label><span data-t="diapason"></span> <input id="diapason" type="number" inputmode="decimal" step="0.1" min="300" max="600"></label>
+    <label><span data-t="makam"></span> <select id="makam"></select></label>
+    <label><span data-t="cesni"></span> <select id="cesni"></select></label>
+    <label><span data-t="cesniPerde"></span> <select id="cesniPerde"></select></label>
+    <label><span data-t="tolerance"></span> <input id="tolerance" type="number" inputmode="decimal" step="0.05" min="0.05" max="3"></label>
+    <label><span data-t="gate"></span> <input id="gate" type="number" inputmode="numeric" step="1" min="-90" max="-10"></label>
+    <label><span data-t="hold"></span> <input id="hold" type="number" inputmode="numeric" step="50" min="0" max="2000"></label>
+    <label><span data-t="lang"></span> <select id="lang"><option value="tr">Türkçe</option><option value="en">English</option></select></label>
+    <div class="wide"><button id="reset" data-t="reset"></button></div>
+  </div>
+</header>
+
+<main>
+  <div class="names">
+    <div class="side prev" id="prev"></div>
+    <div id="stage"><div class="pname idle">—</div></div>
+    <div class="side next" id="next"></div>
+  </div>
+  <div id="octave"></div>
+  <div class="dialwrap">
+    <svg id="dial" viewBox="0 0 720 380" aria-label="koma dial"></svg>
+    <div id="note"></div>
+  </div>
+  <div class="readout">
+    <span><i data-t="freq"></i> <b id="freq">—</b></span>
+    <span><i data-t="target"></i> <b id="pfreq">—</b></span>
+    <span><i data-t="dev"></i> <b id="koma">—</b></span>
+    <span><i data-t="cents"></i> <b id="cents">—</b></span>
+  </div>
+</main>
+
+<footer>
+  <span data-t="level"></span><div id="level"><i></i></div>
+  <span id="base"></span>
+  <span id="err"></span>
+</footer>
+
+<div id="start">
+  <h2>Makam Tuner</h2>
+  <p data-t="startText"></p>
+  <button class="go" id="go" data-t="start"></button>
+  <button class="demo" id="demo" data-t="demo"></button>
+  <div class="msg" id="startMsg"></div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
