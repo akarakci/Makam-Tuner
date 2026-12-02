@@ -19,10 +19,10 @@
     "diapason": 440,
     "tolerance": 0.5,
     "threshold_db": -50,
-    "hold_ms": 50,
+    "hold_ms": 100,
     "microphone": "",
-    "needle_tau": 0.06,
-    "needle_spring": 50,
+    "needle_tau": 0.03,
+    "needle_spring": 60,
     "cesni": null,
     "cesni_perde": null
   },
