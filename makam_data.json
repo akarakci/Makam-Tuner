@@ -154,7 +154,17 @@
     { "name": "Rast beşlisi", "komas": [9, 8, 5, 9] },
     { "name": "Hüseyni beşlisi", "komas": [8, 5, 9, 9] },
     { "name": "Hicaz beşlisi", "komas": [5, 12, 5, 9] },
-    { "name": "Nikriz beşlisi", "komas": [9, 5, 12, 5]}
+    { "name": "Segâh beşlisi", "komas": [5, 9, 8, 9] },
+    { "name": "Eksik Segâh beşlisi", "komas": [5, 9, 8, 5] },
+    { "name": "Saba dörtlüsü", "komas": [8, 5, 5] },
+    { "name": "Müstear beşlisi", "komas": [9, 5, 8, 9] },
+    { "name": "Eksik Müstear beşlisi", "komas": [9, 5, 8, 5] },
+    { "name": "Hüzzâm beşlisi", "komas": [5, 9, 5, 12] },
+    { "name": "Nikriz beşlisi", "komas": [9, 5, 12, 5]},
+    { "name": "Pençgâh beşlisi", "komas": [9, 9, 8, 5] },
+    { "name": "Ferahnâk beşlisi", "komas": [5, 9, 9, 8] },
+    { "name": "Eksik Ferahnâk beşlisi", "komas": [5, 9, 9, 4] },
+    { "name": "Nişâbûr beşlisi", "komas": [8, 5, 9, 4] }
   ],
   "makams": [
     {
@@ -364,6 +374,10 @@
       "name": "Hüseyni",
       "duzen": "5-limit",
       "perdes": [
+        "Kaba Rast",
+        "Kaba Kürdi",
+        "Kaba Segâh",
+        "Kaba Çârgâh",
         "Yegâh",
         "Hüseyni Aşiran",
         "Rast",
@@ -378,13 +392,52 @@
         "Muhayyer",
         "Tiz Segâh",
         "Tiz Çârgâh",
-        "Tiz Nevâ"
+        "Tiz Nevâ",
+        "Tiz Hüseyni",
+        "Tiz Acem",
+        "Tiz Eviç",
+        "Tiz Gerdâniye"
+      ]
+    },
+    {
+      "name": "Segâh",
+      "duzen": "5-limit",
+      "perdes": [
+        "Kaba Rast",
+        "Kaba Kürdi",
+        "Kaba Segâh",
+        "Kaba Çârgâh",
+        "Yegâh",
+        "Kaba Dik Hisar",
+        "Rast",
+        "Kürdi",
+        "Segâh",
+        "Çârgâh",
+        "Nevâ",
+        "Dik Hisar",
+        "Acem",
+        "Eviç",
+        "Gerdâniye",
+        "Muhayyer",
+        "Sünbüle",
+        "Tiz Segâh",
+        "Tiz Çârgâh",
+        "Tiz Nevâ",
+        "Tiz Dik Hisar",
+        "Tiz Acem",
+        "Tiz Eviç",
+        "Tiz Gerdâniye"
       ]
     },
     {
       "name": "Saba",
       "duzen": "5-limit",
       "perdes": [
+        "Kaba Rast",
+        "Kaba Kürdi",
+        "Kaba Segâh",
+        "Kaba Çârgâh",
+        "Kaba Hicaz",
         "Yegâh",
         "Rast",
         "Dügâh",
@@ -395,7 +448,12 @@
         "Acem",
         "Gerdâniye",
         "Muhayyer",
-        "Tiz Segâh"
+        "Tiz Segâh",
+        "Tiz Çârgâh",
+        "Tiz Hicaz",
+        "Tiz Nevâ",
+        "Tiz Acem",
+        "Tiz Gerdâniye"
       ]
     }
   ]
