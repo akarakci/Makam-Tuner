@@ -89,6 +89,9 @@
   #start .go { font-size: 19px; padding: 14px 30px; border-color: var(--accent); color: var(--accent); }
   #start .demo { color: var(--dim); }
   #start .msg { color: var(--warn); min-height: 1.4em; }
+  #start .langs { display: flex; gap: 8px; margin-top: 6px; }
+  #start .langs button { color: var(--dim); min-width: 96px; }
+  #start .langs button.on { border-color: var(--accent); color: var(--accent); }
 </style>
 </head>
 <body>
@@ -142,6 +145,10 @@
   <p data-t="startText"></p>
   <button class="go" id="go" data-t="start"></button>
   <button class="demo" id="demo" data-t="demo"></button>
+  <div class="langs" role="group" aria-label="Dil / Language">
+    <button data-lang="tr">Türkçe</button>
+    <button data-lang="en">English</button>
+  </div>
   <div class="msg" id="startMsg"></div>
 </div>
 

@@ -195,6 +195,10 @@ function applyLang() {
   document.documentElement.lang = lang;
   $('lang').value = lang;
   document.querySelectorAll('[data-t]').forEach(e => { e.textContent = T(e.dataset.t); });
+  document.querySelectorAll('#start [data-lang]').forEach(b => {
+    b.classList.toggle('on', b.dataset.lang === lang);
+    b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+  });
   if (lastConfig) applyConfig(lastConfig);
   if (lastReading) onReading(lastReading);
 }
@@ -428,7 +432,9 @@ $('diapason').onchange = () => apply({ diapason: num('diapason') });
 $('tolerance').onchange = () => apply({ tolerance: num('tolerance') });
 $('gate').onchange = () => apply({ gate_db: num('gate') });
 $('hold').onchange = () => apply({ hold_ms: num('hold') });
-$('lang').onchange = e => { lang = e.target.value; store.set('makamTunerLang', lang); applyLang(); };
+const setLang = l => { if (!STR[l]) return; lang = l; store.set('makamTunerLang', lang); applyLang(); };
+$('lang').onchange = e => setLang(e.target.value);
+document.querySelectorAll('#start [data-lang]').forEach(b => { b.onclick = () => setLang(b.dataset.lang); });
 $('reset').onclick = () => {
   store.del('makamTunerSettings');
   buildTuner(false);
