@@ -18,6 +18,21 @@ const STR = {
         micDenied: 'Mikrofon izni verilmedi. Tarayıcı ayarlarından bu siteye mikrofon izni verin.',
         micNone: 'Bu tarayıcıda mikrofon kullanılamıyor (sayfa https üzerinden açılmalı).',
         dataErr: 'makam_data.json okunamadı: ',
+        tau: 'Yumuşatma (s)', spring: 'İbre hızı', mic: 'Mikrofon', default: 'Varsayılan',
+        help: {
+          ahenk: 'Neyinizin ahengi: Rast perdesinin diyapazona göre nerede sesleneceğini belirler.',
+          diapason: 'Referans La (A4) frekansı, genellikle 440 Hz.',
+          makam: 'Bu makamın perdeleri kullanılır. Makam seçmek çeşniyi kapatır.',
+          cesni: 'Bir beşli ya da dörtlü seçin; yalnızca onun perdeleri kullanılır. Çeşni seçmek makamı kapatır.',
+          cesniPerde: 'Çeşninin başladığı perde. Yalnızca çeşninin aralıklarına uyan perdeler listelenir.',
+          lang: 'Ekran dili.',
+          mic: 'Ses girişi (ör. takılı harici mikrofon). Liste, mikrofon izni verildikten sonra dolar.',
+          tolerance: 'Perdeye bu kadar koma yakın çalındığında ekran yeşil olur.',
+          gate: 'Bu seviyenin altındaki sesler (nefes, oda gürültüsü) yok sayılır. Daha düşük değer = daha hassas.',
+          hold: 'Yeni perdenin adı görünmeden önce o perdenin kaç milisaniye tutulması gerektiği. Kısa süsleme ve kaydırmaları atlar.',
+          tau: 'İbreye giden ölçümlerin ortalama süresi (saniye). Büyük = daha sakin, küçük = daha çabuk tepki.',
+          spring: 'İbrenin yeni değeri ne kadar hızlı izlediği. Büyük = daha hızlı. Parça çalarken ~60, uzun seslerde ~20.',
+        },
         letters: { do: 'Do', re: 'Re', mi: 'Mi', fa: 'Fa', sol: 'Sol', la: 'La', si: 'Si' } },
   en: { ahenk: 'Ahenk', diapason: 'Diapason (Hz)', makam: 'Makam', tolerance: 'Tolerance (± koma)',
         gate: 'Threshold (dB)', hold: 'Hold (ms)', lang: 'Language', reset: 'Reset to defaults',
@@ -31,6 +46,21 @@ const STR = {
         micDenied: 'Microphone access was refused. Allow the microphone for this site in the browser settings.',
         micNone: 'This browser cannot use the microphone here (the page must be opened over https).',
         dataErr: 'Could not read makam_data.json: ',
+        tau: 'Smoothing (s)', spring: 'Needle speed', mic: 'Microphone', default: 'Default',
+        help: {
+          ahenk: "Your ney's ahenk: sets where Rast sounds relative to the diapason.",
+          diapason: 'Reference A4 frequency, usually 440 Hz.',
+          makam: "Uses this makam's perdes. Choosing a makam turns the çeşni off.",
+          cesni: 'Pick a pentachord or tetrachord; only its perdes are used. Choosing a çeşni turns the makam off.',
+          cesniPerde: 'The perde the çeşni starts on. Only perdes where its intervals fit are listed.',
+          lang: 'Display language.',
+          mic: 'Audio input (e.g. a plugged-in external microphone). The list fills in after you allow the microphone.',
+          tolerance: 'Within this many komas of the perde, the display turns green.',
+          gate: 'Sounds below this level (breath, room noise) are ignored. Lower = more sensitive.',
+          hold: 'How many milliseconds a new perde must be held before its name changes. Skips short grace notes and slides.',
+          tau: 'Seconds of averaging on the needle. Larger = calmer, smaller = quicker to react.',
+          spring: 'How fast the needle follows. Larger = faster. About 60 for playing pieces, 20 for long notes.',
+        },
         letters: { do: 'C', re: 'D', mi: 'E', fa: 'F', sol: 'G', la: 'A', si: 'B' } },
 };
 
@@ -47,15 +77,28 @@ const T = k => STR[lang][k];
 // ---- Engine state ---------------------------------------------------------------------------
 let rawData = null, tuner = null, stabilizer = null;
 let gateDb = -50, demo = false, errorText = '';
+let needleTau = 0.12, needleSpring = 9;
 const smoother = new PitchSmoother(5);
 let lastVoiced = 0;
 
-function saveSettings() {
-  store.set('makamTunerSettings', {
-    ahenk: tuner.ahenk, diapason: tuner.diapason, tolerance: tuner.tolerance,
-    gate_db: gateDb, hold_ms: Math.round(stabilizer.hold * 1000),
-    makam: tuner.makam, cesni: tuner.cesni, cesni_perde: tuner.cesniPerde,
-  });
+// Only the settings you change on this device are remembered; everything else comes
+// from "defaults" in makam_data.json, so editing that file takes effect on the phone too.
+const CHANGES = 'makamTunerChanges';
+store.del('makamTunerSettings');      // older versions saved every setting, hiding file changes
+
+function rememberChange(body) {
+  const o = store.get(CHANGES, {}) || {};
+  if (body.ahenk !== undefined) o.ahenk = tuner.ahenk;
+  if (body.diapason !== undefined) o.diapason = tuner.diapason;
+  if (body.tolerance !== undefined) o.tolerance = tuner.tolerance;
+  if (body.gate_db !== undefined) o.gate_db = gateDb;
+  if (body.hold_ms !== undefined) o.hold_ms = Math.round(stabilizer.hold * 1000);
+  if (body.needle_tau !== undefined) o.needle_tau = needleTau;
+  if (body.needle_spring !== undefined) o.needle_spring = needleSpring;
+  if (body.makam !== undefined || body.cesni !== undefined || body.cesni_perde !== undefined) {
+    o.selection = { makam: tuner.makam, cesni: tuner.cesni, cesni_perde: tuner.cesniPerde };
+  }
+  store.set(CHANGES, o);
 }
 
 function buildTuner(useSaved) {
@@ -63,14 +106,23 @@ function buildTuner(useSaved) {
   tuner = new Tuner(data);
   stabilizer = new PerdeStabilizer(data.defaults.hold_ms / 1000);
   gateDb = data.defaults.threshold_db;
-  const s = useSaved ? store.get('makamTunerSettings', null) : null;
-  if (s) {
-    const tryIt = kw => { try { tuner.configure(kw); } catch (e) { /* saved value no longer valid */ } };
-    tryIt({ ahenk: s.ahenk, diapason: s.diapason, tolerance: s.tolerance });
-    if (s.makam) tryIt({ makam: s.makam });
-    else if (s.cesni) { tryIt({ cesni: s.cesni }); if (s.cesni_perde) tryIt({ cesniPerde: s.cesni_perde }); }
-    if (Number.isFinite(s.gate_db)) gateDb = s.gate_db;
-    if (Number.isFinite(s.hold_ms)) stabilizer.hold = Math.max(0, Math.min(2, s.hold_ms / 1000));
+  needleTau = data.defaults.needle_tau;
+  needleSpring = data.defaults.needle_spring;
+  const s = useSaved ? store.get(CHANGES, null) : null;
+  if (!s) return;
+  const tryIt = kw => { try { tuner.configure(kw); } catch (e) { /* no longer valid in the data */ } };
+  if (s.ahenk !== undefined) tryIt({ ahenk: s.ahenk });
+  if (s.diapason !== undefined) tryIt({ diapason: s.diapason });
+  if (s.tolerance !== undefined) tryIt({ tolerance: s.tolerance });
+  if (Number.isFinite(s.gate_db)) gateDb = s.gate_db;
+  if (Number.isFinite(s.hold_ms)) stabilizer.hold = Math.max(0, Math.min(2, s.hold_ms / 1000));
+  if (Number.isFinite(s.needle_tau)) needleTau = s.needle_tau;
+  if (Number.isFinite(s.needle_spring)) needleSpring = s.needle_spring;
+  const sel = s.selection;
+  if (sel) {
+    if (sel.makam) tryIt({ makam: sel.makam });
+    else if (sel.cesni) { tryIt({ cesni: sel.cesni }); if (sel.cesni_perde) tryIt({ cesniPerde: sel.cesni_perde }); }
+    else tryIt({ makam: '' });
   }
 }
 
@@ -81,7 +133,7 @@ function configDict() {
     ahenk: t.ahenk, makam: t.makam, diapason: t.diapason, tolerance: t.tolerance,
     koma_range: t.komaRange, base_freq: Math.round(t.baseFreq * 100) / 100,
     gate_db: gateDb, hold_ms: Math.round(stabilizer.hold * 1000),
-    needle_tau: d.needle_tau, needle_spring: d.needle_spring,
+    needle_tau: needleTau, needle_spring: needleSpring,
     mode: t.mode, cesni: t.cesni, cesni_perde: t.cesniPerde,
     cesni_perde_options: t.cesni ? t.cesniPerdeOptions() : [],
     notice: t.notice, error: errorText,
@@ -95,10 +147,15 @@ function apply(body) {
     tuner.configure({ ahenk: body.ahenk, makam: body.makam, diapason: body.diapason,
                       tolerance: body.tolerance, cesni: body.cesni, cesniPerde: body.cesni_perde });
   } catch (e) { err = e.message; }
-  if (body.gate_db !== undefined && Number.isFinite(body.gate_db)) gateDb = body.gate_db;
-  if (body.hold_ms !== undefined && Number.isFinite(body.hold_ms)) stabilizer.hold = Math.max(0, Math.min(2, body.hold_ms / 1000));
+  if (body.gate_db !== undefined && !Number.isFinite(body.gate_db)) delete body.gate_db;
+  if (body.hold_ms !== undefined && !Number.isFinite(body.hold_ms)) delete body.hold_ms;
+  for (const k of ['needle_tau', 'needle_spring']) if (body[k] !== undefined && !Number.isFinite(body[k])) delete body[k];
+  if (body.needle_tau !== undefined) needleTau = Math.max(0.005, Math.min(1, body.needle_tau));
+  if (body.needle_spring !== undefined) needleSpring = Math.max(1, Math.min(200, body.needle_spring));
+  if (body.gate_db !== undefined) gateDb = body.gate_db;
+  if (body.hold_ms !== undefined) stabilizer.hold = Math.max(0, Math.min(2, body.hold_ms / 1000));
   stabilizer.reset();
-  saveSettings();
+  if (!err) rememberChange(body);
   applyConfig(configDict());
   if (err) { $('err').className = ''; $('err').textContent = err; }
 }
@@ -131,19 +188,57 @@ function analyse(frame, sampleRate) {
 const FRAME = 2048;
 let audioCtx = null, analyser = null, timer = null;
 
+let micStream = null, micSource = null;
+
+async function openStream(deviceId) {
+  // Raw signal: phone voice processing would distort the pitch
+  const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 };
+  if (deviceId) audio.deviceId = { exact: deviceId };
+  try {
+    return await navigator.mediaDevices.getUserMedia({ audio });
+  } catch (e) {
+    if (deviceId && (e.name === 'OverconstrainedError' || e.name === 'NotFoundError')) {
+      return openStream('');                      // remembered device is gone: use the default
+    }
+    throw e;
+  }
+}
+
+async function useStream(stream) {
+  if (micSource) micSource.disconnect();
+  if (micStream) micStream.getTracks().forEach(t => t.stop());
+  micStream = stream;
+  micSource = audioCtx.createMediaStreamSource(stream);
+  micSource.connect(analyser);
+  smoother.reset();
+}
+
+/** Fill the microphone menu (device names are only available after permission). */
+async function listMics() {
+  const sel = $('device');
+  let devs = [];
+  try { devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'); } catch (e) { /* not available */ }
+  const current = micStream && micStream.getAudioTracks()[0] ? micStream.getAudioTracks()[0].getSettings().deviceId : '';
+  const chosen = (store.get(CHANGES, {}) || {}).device || '';
+  sel.innerHTML = `<option value="">${T('default')}</option>` + devs
+    .filter(d => d.deviceId && d.deviceId !== 'default')
+    .map((d, i) => `<option value="${d.deviceId}">${d.label || `${T('mic')} ${i + 1}`}</option>`).join('');
+  sel.value = [...sel.options].some(o => o.value === chosen) ? chosen : (chosen ? (current || '') : '');
+  sel.disabled = demo || !micStream;
+}
+
 async function startMic() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error(T('micNone'));
-  const stream = await navigator.mediaDevices.getUserMedia({
-    // Raw signal: phone voice processing would distort the pitch
-    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
-  });
+  const chosen = (store.get(CHANGES, {}) || {}).device || '';
+  const stream = await openStream(chosen);
   audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   await audioCtx.resume();
-  const src = audioCtx.createMediaStreamSource(stream);
   analyser = audioCtx.createAnalyser();
   analyser.fftSize = FRAME;
   analyser.smoothingTimeConstant = 0;
-  src.connect(analyser);
+  await useStream(stream);
+  listMics();
+  if (navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', listMics);
   const buf = new Float32Array(FRAME);
   timer = setInterval(() => {
     analyser.getFloatTimeDomainData(buf);
@@ -195,6 +290,8 @@ function applyLang() {
   document.documentElement.lang = lang;
   $('lang').value = lang;
   document.querySelectorAll('[data-t]').forEach(e => { e.textContent = T(e.dataset.t); });
+  if (typeof hideTip === 'function' && tipFor) hideTip();
+  if (micStream) listMics();
   document.querySelectorAll('#start [data-lang]').forEach(b => {
     b.classList.toggle('on', b.dataset.lang === lang);
     b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
@@ -363,6 +460,8 @@ function applyConfig(c) {
   $('tolerance').value = c.tolerance;
   $('gate').value = c.gate_db;
   $('hold').value = c.hold_ms;
+  $('tau').value = c.needle_tau;
+  $('spring').value = c.needle_spring;
   shownPos = null;
   [kmin, kmax] = c.koma_range; tol = c.tolerance;
   // Compact summary in the top bar, so the settings panel can stay closed on a phone
@@ -432,14 +531,57 @@ $('diapason').onchange = () => apply({ diapason: num('diapason') });
 $('tolerance').onchange = () => apply({ tolerance: num('tolerance') });
 $('gate').onchange = () => apply({ gate_db: num('gate') });
 $('hold').onchange = () => apply({ hold_ms: num('hold') });
+$('tau').onchange = () => apply({ needle_tau: num('tau') });
+$('spring').onchange = () => apply({ needle_spring: num('spring') });
+$('device').onchange = async e => {
+  const id = e.target.value;
+  const o = store.get(CHANGES, {}) || {};
+  if (id) o.device = id; else delete o.device;
+  store.set(CHANGES, o);
+  if (!audioCtx) return;
+  try { await useStream(await openStream(id)); }
+  catch (err) { $('err').className = ''; $('err').textContent = err.message || String(err); }
+  listMics();
+};
+
+// Help: a short description under the ? next to each control
+var tipFor = null;   // var: applyLang() may run before this line
+function hideTip() {
+  $('tip').hidden = true;
+  if (tipFor) tipFor.setAttribute('aria-expanded', 'false');
+  tipFor = null;
+}
+function showTip(btn) {
+  if (tipFor === btn) { hideTip(); return; }
+  hideTip();
+  tipFor = btn;
+  btn.setAttribute('aria-expanded', 'true');
+  const tip = $('tip');
+  tip.textContent = STR[lang].help[btn.dataset.help] || '';
+  tip.hidden = false;
+  const r = btn.getBoundingClientRect(), w = tip.offsetWidth;
+  tip.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+  tip.style.top = (r.bottom + 8) + 'px';
+}
+document.querySelectorAll('.q').forEach(b => b.addEventListener('click', e => {
+  e.preventDefault(); e.stopPropagation(); showTip(b);
+}));
+document.addEventListener('click', e => { if (tipFor && !$('tip').contains(e.target)) hideTip(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') hideTip(); });
+window.addEventListener('resize', hideTip);
+window.addEventListener('scroll', hideTip, true);
 const setLang = l => { if (!STR[l]) return; lang = l; store.set('makamTunerLang', lang); applyLang(); };
 $('lang').onchange = e => setLang(e.target.value);
 document.querySelectorAll('#start [data-lang]').forEach(b => { b.onclick = () => setLang(b.dataset.lang); });
-$('reset').onclick = () => {
-  store.del('makamTunerSettings');
+$('reset').onclick = async () => {
+  const hadDevice = !!(store.get(CHANGES, {}) || {}).device;
+  store.del(CHANGES);
   buildTuner(false);
-  saveSettings();
   applyConfig(configDict());
+  if (hadDevice && audioCtx) {                     // back to the default microphone too
+    try { await useStream(await openStream('')); } catch (e) { /* keep the current one */ }
+    listMics();
+  }
 };
 const setPanel = open => {
   $('settings').hidden = !open;
