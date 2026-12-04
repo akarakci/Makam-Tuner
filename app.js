@@ -477,7 +477,11 @@ function applyConfig(c) {
 // Shown when there is nothing to tune to (no makam, or a çeşni without its perde)
 function showHint() {
   const c = lastConfig;
-  if (!c || c.mode !== 'none') { $('octave').classList.remove('hint'); return false; }
+  if (!c || c.mode !== 'none') {
+    // Leaving the "choose…" state: clear the message right away, even before a note is played
+    if ($('octave').classList.contains('hint')) { $('octave').classList.remove('hint'); $('octave').textContent = ''; }
+    return false;
+  }
   setName('—', -1e9);
   setNote(null);
   currentName().classList.add('idle');
