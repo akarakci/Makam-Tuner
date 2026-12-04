@@ -21,8 +21,8 @@
     "threshold_db": -50,
     "hold_ms": 100,
     "microphone": "",
-    "needle_tau": 0.03,
-    "needle_spring": 60,
+    "needle_tau": 0.05,
+    "needle_spring": 35,
     "cesni": null,
     "cesni_perde": null
   },

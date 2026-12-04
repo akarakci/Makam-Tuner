@@ -44,7 +44,7 @@
        background: transparent; color: var(--dim); font: 600 11px/16px -apple-system, Roboto, sans-serif;
        text-transform: none; letter-spacing: 0; cursor: pointer; flex: none; }
   .q:hover, .q[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
-  #tip { position: fixed; z-index: 30; max-width: min(300px, calc(100vw - 16px)); padding: 9px 12px;
+  #tip { white-space: pre-line; position: fixed; z-index: 30; max-width: min(300px, calc(100vw - 16px)); padding: 9px 12px;
          border-radius: 8px; background: #2a2420; border: 1px solid var(--accent); color: var(--ink);
          font-size: 14px; line-height: 1.45; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
   #tip[hidden] { display: none; }
@@ -129,10 +129,10 @@
     <div class="row r3">
       <label><span class="lt"><span data-t="lang"></span><button type="button" class="q" data-help="lang" aria-label="?">?</button></span> <select id="lang"><option value="tr">Türkçe</option><option value="en">English</option></select></label>
       <label><span class="lt"><span data-t="mic"></span><button type="button" class="q" data-help="mic" aria-label="?">?</button></span> <select id="device" disabled><option value="" data-t="default"></option></select></label>
-      <label><span class="lt"><span data-t="tolerance"></span><button type="button" class="q" data-help="tolerance" aria-label="?">?</button></span> <input id="tolerance" type="number" inputmode="decimal" step="0.05" min="0.05" max="3"></label>
+      <label><span class="lt"><span data-t="tolerance"></span><button type="button" class="q" data-help="tolerance" aria-label="?">?</button></span> <input id="tolerance" type="number" inputmode="decimal" step="0.01" min="0.05" max="3"></label>
       <label><span class="lt"><span data-t="gate"></span><button type="button" class="q" data-help="gate" aria-label="?">?</button></span> <input id="gate" type="number" inputmode="numeric" step="1" min="-90" max="-10"></label>
-      <label><span class="lt"><span data-t="hold"></span><button type="button" class="q" data-help="hold" aria-label="?">?</button></span> <input id="hold" type="number" inputmode="numeric" step="10" min="0" max="2000"></label>
-      <label><span class="lt"><span data-t="tau"></span><button type="button" class="q" data-help="tau" aria-label="?">?</button></span> <input id="tau" type="number" inputmode="decimal" step="0.01" min="0.005" max="1"></label>
+      <label><span class="lt"><span data-t="hold"></span><button type="button" class="q" data-help="hold" aria-label="?">?</button></span> <input id="hold" type="number" inputmode="numeric" step="5" min="0" max="2000"></label>
+      <label><span class="lt"><span data-t="tau"></span><button type="button" class="q" data-help="tau" aria-label="?">?</button></span> <input id="tau" type="number" inputmode="decimal" step="0.005" min="0.005" max="1"></label>
       <label><span class="lt"><span data-t="spring"></span><button type="button" class="q" data-help="spring" aria-label="?">?</button></span> <input id="spring" type="number" inputmode="numeric" step="1" min="1" max="200"></label>
     </div>
     <div class="wide"><button id="reset" data-t="reset"></button></div>
