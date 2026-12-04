@@ -440,6 +440,16 @@ function animate(ts) {
   requestAnimationFrame(animate);
 }
 
+// Çeşni names in English: "Hicaz beşlisi" -> "Hicaz pentachord", "Saba dörtlüsü" -> "Saba tetrachord",
+// "Eksik Segâh beşlisi" -> "Diminished Segâh pentachord"
+function cesniLabel(name) {
+  if (lang !== 'en' || !name) return name;
+  return name.replace(/^eksik\s+/i, 'Diminished ')
+             .replace(/\s+beşli(si)?$/i, ' pentachord')
+             .replace(/\s+dörtlü(sü)?$/i, ' tetrachord')
+             .replace(/\s+üçlü(sü)?$/i, ' trichord');
+}
+
 function applyConfig(c) {
   lastConfig = c;
   if (c.needle_tau > 0) SMOOTH_TAU = c.needle_tau;
@@ -447,13 +457,13 @@ function applyConfig(c) {
   const fill = (sel, items, cur) => {
     sel.innerHTML = items.map(v => `<option ${v === cur ? 'selected' : ''}>${v}</option>`).join('');
   };
-  const fillNone = (sel, items, cur) => {
+  const fillNone = (sel, items, cur, label = v => v) => {
     sel.innerHTML = `<option value="" ${cur ? '' : 'selected'}>${T('none')}</option>` +
-      items.map(v => `<option ${v === cur ? 'selected' : ''}>${v}</option>`).join('');
+      items.map(v => `<option value="${v}" ${v === cur ? 'selected' : ''}>${label(v)}</option>`).join('');
   };
   fill($('ahenk'), c.ahenks, c.ahenk);
   fillNone($('makam'), c.makams, c.makam);       // makam and çeşni are separate modes
-  fillNone($('cesni'), c.cesniler, c.cesni);
+  fillNone($('cesni'), c.cesniler, c.cesni, cesniLabel);   // names stay Turkish in the data
   fillNone($('cesniPerde'), c.cesni_perde_options, c.cesni_perde);   // only perdes where the çeşni fits
   $('cesniPerde').disabled = !c.cesni;
   $('diapason').value = c.diapason;
@@ -465,7 +475,7 @@ function applyConfig(c) {
   shownPos = null;
   [kmin, kmax] = c.koma_range; tol = c.tolerance;
   // Compact summary in the top bar, so the settings panel can stay closed on a phone
-  $('modeLabel').textContent = [c.ahenk, c.makam || (c.cesni ? `${c.cesni}${c.cesni_perde ? ' · ' + c.cesni_perde : ''}` : '')]
+  $('modeLabel').textContent = [c.ahenk, c.makam || (c.cesni ? `${cesniLabel(c.cesni)}${c.cesni_perde ? ' · ' + c.cesni_perde : ''}` : '')]
     .filter(Boolean).join(' · ');
   $('base').textContent = `${T('base')}: ${c.base_freq} Hz`;
   $('err').className = c.notice && !c.error ? 'note' : '';
