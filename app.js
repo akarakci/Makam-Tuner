@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id);
 // ---- Text ---------------------------------------------------------------------------------
 const STR = {
   tr: { ahenk: 'Ahenk', diapason: 'Diyapazon (Hz)', makam: 'Makam', tolerance: 'Tolerans (± koma)',
-        gate: 'Eşik (dB)', hold: 'Bekleme (ms)', lang: 'Dil', reset: 'Varsayılanlara dön',
+        gate: 'Eşik (dB)', hold: 'Bekleme (ms)', lang: 'Dil', reset: 'Varsayılanlara dön', guard: 'Oktav koruması', guardNormal: 'Normal', guardStrict: 'Sıkı',
         freq: 'Frekans', target: 'Perde', dev: 'Sapma', cents: 'Cent', level: 'Seviye',
         base: 'Ahenk taban frekansı', flat: 'pes ♭', sharp: 'tiz ♯', koma: 'KOMA', komaUnit: 'koma',
         up: n => `${n} oktav tiz`, down: n => `${n} oktav pes`, demoOn: 'Demo modu (mikrofon kapalı)',
@@ -31,11 +31,12 @@ const STR = {
           gate: 'Bu seviyenin altındaki sesler (nefes, oda gürültüsü) yok sayılır. Daha düşük değer = daha hassas.',
           hold: 'Yeni perdenin adı görünmeden önce o perdenin kaç milisaniye tutulması gerektiği. Kısa süsleme ve kaydırmaları atlar.',
           tau: 'İbreye giden ölçümlerin ortalama süresi (saniye). Büyük = daha sakin, küçük = daha çabuk tepki.\nÖneriler (Yumuşatma / İbre hızı):\n• Hızlı pasajlar: 0.03 / 60\n• Genel kullanım: 0.05 / 35\n• Uzun sesler: 0.08 / 20',
+          guard: 'Bir perdeyi tutarken bir oktav aşağıdan okunan değerleri (alt sesleri) ne kadar sıkı bastıracağı. Sıkı: tutulan perdenin alt sesi hiç kazanmaz; gerçek bir oktav atlaması yine ~0,1 sn içinde görünür.',
           spring: 'İbrenin yeni değeri ne kadar hızlı izlediği. Büyük = daha hızlı.\nÖneriler (Yumuşatma / İbre hızı):\n• Hızlı pasajlar: 0.03 / 60\n• Genel kullanım: 0.05 / 35\n• Uzun sesler: 0.08 / 20',
         },
         letters: { do: 'Do', re: 'Re', mi: 'Mi', fa: 'Fa', sol: 'Sol', la: 'La', si: 'Si' } },
   en: { ahenk: 'Ahenk', diapason: 'Diapason (Hz)', makam: 'Makam', tolerance: 'Tolerance (± koma)',
-        gate: 'Threshold (dB)', hold: 'Hold (ms)', lang: 'Language', reset: 'Reset to defaults',
+        gate: 'Threshold (dB)', hold: 'Hold (ms)', lang: 'Language', reset: 'Reset to defaults', guard: 'Octave guard', guardNormal: 'Normal', guardStrict: 'Strict',
         freq: 'Frequency', target: 'Target', dev: 'Deviation', cents: 'Cents', level: 'Level',
         base: 'Ahenk base frequency', flat: 'flat ♭', sharp: 'sharp ♯', koma: 'KOMA', komaUnit: 'koma',
         up: n => `${n} octave${n > 1 ? 's' : ''} up`, down: n => `${n} octave${n > 1 ? 's' : ''} down`,
@@ -59,6 +60,7 @@ const STR = {
           gate: 'Sounds below this level (breath, room noise) are ignored. Lower = more sensitive.',
           hold: 'How many milliseconds a new perde must be held before its name changes. Skips short grace notes and slides.',
           tau: 'Seconds of averaging on the needle. Larger = calmer, smaller = quicker to react.\nSuggested (Smoothing / Needle speed):\n• Fast passages: 0.03 / 60\n• General use: 0.05 / 35\n• Long notes: 0.08 / 20',
+          guard: 'How firmly readings an octave below a held perde (undertones) are suppressed. Strict: an undertone of the held perde never wins; a real octave leap still shows within ~0.1 s.',
           spring: 'How fast the needle follows. Larger = faster.\nSuggested (Smoothing / Needle speed):\n• Fast passages: 0.03 / 60\n• General use: 0.05 / 35\n• Long notes: 0.08 / 20',
         },
         letters: { do: 'C', re: 'D', mi: 'E', fa: 'F', sol: 'G', la: 'A', si: 'B' } },
@@ -95,6 +97,7 @@ function rememberChange(body) {
   if (body.hold_ms !== undefined) o.hold_ms = Math.round(stabilizer.hold * 1000);
   if (body.needle_tau !== undefined) o.needle_tau = needleTau;
   if (body.needle_spring !== undefined) o.needle_spring = needleSpring;
+  if (body.octave_guard !== undefined) o.octave_guard = smoother.strict ? 'strict' : 'normal';
   if (body.makam !== undefined || body.cesni !== undefined || body.cesni_perde !== undefined) {
     o.selection = { makam: tuner.makam, cesni: tuner.cesni, cesni_perde: tuner.cesniPerde };
   }
@@ -108,6 +111,7 @@ function buildTuner(useSaved) {
   gateDb = data.defaults.threshold_db;
   needleTau = data.defaults.needle_tau;
   needleSpring = data.defaults.needle_spring;
+  smoother.strict = data.defaults.octave_guard === 'strict';
   const s = useSaved ? store.get(CHANGES, null) : null;
   if (!s) return;
   const tryIt = kw => { try { tuner.configure(kw); } catch (e) { /* no longer valid in the data */ } };
@@ -118,6 +122,7 @@ function buildTuner(useSaved) {
   if (Number.isFinite(s.hold_ms)) stabilizer.hold = Math.max(0, Math.min(2, s.hold_ms / 1000));
   if (Number.isFinite(s.needle_tau)) needleTau = s.needle_tau;
   if (Number.isFinite(s.needle_spring)) needleSpring = s.needle_spring;
+  if (s.octave_guard === 'normal' || s.octave_guard === 'strict') smoother.strict = s.octave_guard === 'strict';
   const sel = s.selection;
   if (sel) {
     if (sel.makam) tryIt({ makam: sel.makam });
@@ -136,7 +141,7 @@ function configDict() {
     ahenk: t.ahenk, makam: t.makam, diapason: t.diapason, tolerance: t.tolerance,
     koma_range: t.komaRange, base_freq: Math.round(t.baseFreq * 100) / 100,
     gate_db: gateDb, hold_ms: Math.round(stabilizer.hold * 1000),
-    needle_tau: needleTau, needle_spring: needleSpring,
+    needle_tau: needleTau, needle_spring: needleSpring, octave_guard: smoother.strict ? 'strict' : 'normal',
     mode: t.mode, cesni: t.cesni, cesni_perde: t.cesniPerde,
     cesni_perde_options: t.cesni ? t.cesniPerdeOptions() : [],
     notice: t.notice, error: errorText,
@@ -154,6 +159,7 @@ function apply(body) {
   if (body.hold_ms !== undefined && !Number.isFinite(body.hold_ms)) delete body.hold_ms;
   for (const k of ['needle_tau', 'needle_spring']) if (body[k] !== undefined && !Number.isFinite(body[k])) delete body[k];
   if (body.needle_tau !== undefined) needleTau = Math.max(0.005, Math.min(1, body.needle_tau));
+  if (body.octave_guard === 'normal' || body.octave_guard === 'strict') smoother.strict = body.octave_guard === 'strict';
   if (body.needle_spring !== undefined) needleSpring = Math.max(1, Math.min(200, body.needle_spring));
   if (body.gate_db !== undefined) gateDb = body.gate_db;
   if (body.hold_ms !== undefined) stabilizer.hold = Math.max(0, Math.min(2, body.hold_ms / 1000));
@@ -182,9 +188,9 @@ function onPitch(freq, level) {
 function analyse(frame, sampleRate) {
   const level = rmsDb(frame);
   if (level < gateDb) { smoother.reset(); onPitch(null, level); return; }
-  const { freq, confidence } = yin(frame, sampleRate);
+  const { freq, confidence, halfFit } = yin(frame, sampleRate);
   if (freq === null || confidence < 0.7) { onPitch(null, level); return; }
-  onPitch(smoother.push(freq), level);
+  onPitch(smoother.push(freq, halfFit), level);
 }
 
 // ---- Microphone -----------------------------------------------------------------------------
@@ -459,6 +465,13 @@ function cesniLabel(name) {
              .replace(/\s+üçlü(sü)?$/i, ' trichord');
 }
 
+// Fill a settings field from the current configuration, but never the one being typed in
+// (a reply to an earlier change could otherwise wipe a value that hasn't been confirmed yet)
+function setField(id, value) {
+  const el = $(id);
+  if (el && document.activeElement !== el) el.value = value;
+}
+
 function applyConfig(c) {
   lastConfig = c;
   if (c.needle_tau > 0) SMOOTH_TAU = c.needle_tau;
@@ -479,12 +492,13 @@ function applyConfig(c) {
   fillNone($('cesni'), c.cesniler, c.cesni, cesniLabel);   // names stay Turkish in the data
   fillNone($('cesniPerde'), c.cesni_perde_options, c.cesni_perde);   // only perdes where the çeşni fits
   $('cesniPerde').disabled = !c.cesni;
-  $('diapason').value = c.diapason;
-  $('tolerance').value = c.tolerance;
-  $('gate').value = c.gate_db;
-  $('hold').value = c.hold_ms;
-  $('tau').value = c.needle_tau;
-  $('spring').value = c.needle_spring;
+  setField('diapason', c.diapason);
+  setField('tolerance', c.tolerance);
+  setField('gate', c.gate_db);
+  setField('hold', c.hold_ms);
+  setField('tau', c.needle_tau);
+  setField('spring', c.needle_spring);
+  if (c.octave_guard) $('guard').value = c.octave_guard;
   shownPos = null;
   [kmin, kmax] = c.koma_range; tol = c.tolerance;
   // Compact summary in the top bar, so the settings panel can stay closed on a phone
@@ -560,6 +574,7 @@ $('gate').onchange = () => apply({ gate_db: num('gate') });
 $('hold').onchange = () => apply({ hold_ms: num('hold') });
 $('tau').onchange = () => apply({ needle_tau: num('tau') });
 $('spring').onchange = () => apply({ needle_spring: num('spring') });
+$('guard').onchange = e => apply({ octave_guard: e.target.value });
 $('device').onchange = async e => {
   const id = e.target.value;
   const o = store.get(CHANGES, {}) || {};
