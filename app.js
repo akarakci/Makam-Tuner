@@ -12,7 +12,7 @@ const STR = {
         freq: 'Frekans', target: 'Perde', dev: 'Sapma', cents: 'Cent', level: 'Seviye',
         base: 'Ahenk taban frekansı', flat: 'pes ♭', sharp: 'tiz ♯', koma: 'KOMA', komaUnit: 'koma',
         up: n => `${n} oktav tiz`, down: n => `${n} oktav pes`, demoOn: 'Demo modu (mikrofon kapalı)',
-        cesni: 'Çeşni', cesniPerde: 'Çeşni perdesi', none: '— yok —',
+        cesni: 'Çeşni', cesniPerde: 'Çeşni perdesi', none: '— yok —', diziler: 'Diziler', makamlar: 'Makamlar',
         pickMakam: 'Bir makam ya da çeşni seçin', pickPerde: 'Çeşni perdesini seçin',
         start: '🎤  Başlat', demo: 'Mikrofonsuz demo', startText: 'Mikrofonu kullanmak için dokunun.',
         micDenied: 'Mikrofon izni verilmedi. Tarayıcı ayarlarından bu siteye mikrofon izni verin.',
@@ -22,7 +22,7 @@ const STR = {
         help: {
           ahenk: 'Neyinizin ahengi: Rast perdesinin diyapazona göre nerede sesleneceğini belirler.',
           diapason: 'Referans La (A4) frekansı, genellikle 440 Hz.',
-          makam: 'Bu makamın perdeleri kullanılır. Makam seçmek çeşniyi kapatır.',
+          makam: 'Bu makamın ya da dizinin perdeleri kullanılır. Diziler makam olmayan perde kümeleridir; Tüm perdeler, perde düzenindeki her perdeyi kullanır. Seçmek çeşniyi kapatır.',
           cesni: 'Bir beşli ya da dörtlü seçin; yalnızca onun perdeleri kullanılır. Çeşni seçmek makamı kapatır.',
           cesniPerde: 'Çeşninin başladığı perde. Yalnızca çeşninin aralıklarına uyan perdeler listelenir.',
           lang: 'Ekran dili.',
@@ -40,7 +40,7 @@ const STR = {
         base: 'Ahenk base frequency', flat: 'flat ♭', sharp: 'sharp ♯', koma: 'KOMA', komaUnit: 'koma',
         up: n => `${n} octave${n > 1 ? 's' : ''} up`, down: n => `${n} octave${n > 1 ? 's' : ''} down`,
         demoOn: 'Demo mode (microphone off)',
-        cesni: 'Çeşni', cesniPerde: 'Çeşni starts on', none: '— none —',
+        cesni: 'Çeşni', cesniPerde: 'Çeşni starts on', none: '— none —', diziler: 'Scales', makamlar: 'Makams',
         pickMakam: 'Choose a makam or a çeşni', pickPerde: 'Choose the perde the çeşni starts on',
         start: '🎤  Start', demo: 'Demo without microphone', startText: 'Tap to use the microphone.',
         micDenied: 'Microphone access was refused. Allow the microphone for this site in the browser settings.',
@@ -50,7 +50,7 @@ const STR = {
         help: {
           ahenk: "Your ney's ahenk: sets where Rast sounds relative to the diapason.",
           diapason: 'Reference A4 frequency, usually 440 Hz.',
-          makam: "Uses this makam's perdes. Choosing a makam turns the çeşni off.",
+          makam: "Uses the perdes of this makam or scale. Scales are pitch sets that aren't makams; All perdes uses every perde of the perde düzeni. Choosing one turns the çeşni off.",
           cesni: 'Pick a pentachord or tetrachord; only its perdes are used. Choosing a çeşni turns the makam off.',
           cesniPerde: 'The perde the çeşni starts on. Only perdes where its intervals fit are listed.',
           lang: 'Display language.',
@@ -130,6 +130,9 @@ function configDict() {
   const t = tuner, d = t.data.defaults;
   return {
     ahenks: t.data.order.ahenks, makams: t.data.order.makams, cesniler: t.data.order.cesniler,
+    diziler: t.data.order.makams.filter(n => t.data.makams.get(n).type === 'dizi'),
+    makamlar: t.data.order.makams.filter(n => t.data.makams.get(n).type !== 'dizi'),
+    labels_en: Object.fromEntries([...t.data.makams.values()].filter(m => m.nameEn).map(m => [m.name, m.nameEn])),
     ahenk: t.ahenk, makam: t.makam, diapason: t.diapason, tolerance: t.tolerance,
     koma_range: t.komaRange, base_freq: Math.round(t.baseFreq * 100) / 100,
     gate_db: gateDb, hold_ms: Math.round(stabilizer.hold * 1000),
@@ -442,6 +445,12 @@ function animate(ts) {
 
 // Çeşni names in English: "Hicaz beşlisi" -> "Hicaz pentachord", "Saba dörtlüsü" -> "Saba tetrachord",
 // "Eksik Segâh beşlisi" -> "Diminished Segâh pentachord"
+// Makam/dizi names: the English name from the data ("name_en") when English is chosen
+function makamLabel(name) {
+  if (lang === 'en' && lastConfig && lastConfig.labels_en && lastConfig.labels_en[name]) return lastConfig.labels_en[name];
+  return name;
+}
+
 function cesniLabel(name) {
   if (lang !== 'en' || !name) return name;
   return name.replace(/^eksik\s+/i, 'Diminished ')
@@ -462,7 +471,11 @@ function applyConfig(c) {
       items.map(v => `<option value="${v}" ${v === cur ? 'selected' : ''}>${label(v)}</option>`).join('');
   };
   fill($('ahenk'), c.ahenks, c.ahenk);
-  fillNone($('makam'), c.makams, c.makam);       // makam and çeşni are separate modes
+  // Makam menu in two groups: diziler (scales, incl. the built-in "Tüm perdeler") and makamlar
+  const opt = v => `<option value="${v}" ${v === c.makam ? 'selected' : ''}>${makamLabel(v)}</option>`;
+  $('makam').innerHTML = `<option value="" ${c.makam ? '' : 'selected'}>${T('none')}</option>` +
+    (c.diziler.length ? `<optgroup label="${T('diziler')}">${c.diziler.map(opt).join('')}</optgroup>` : '') +
+    (c.makamlar.length ? `<optgroup label="${T('makamlar')}">${c.makamlar.map(opt).join('')}</optgroup>` : '');       // makam and çeşni are separate modes
   fillNone($('cesni'), c.cesniler, c.cesni, cesniLabel);   // names stay Turkish in the data
   fillNone($('cesniPerde'), c.cesni_perde_options, c.cesni_perde);   // only perdes where the çeşni fits
   $('cesniPerde').disabled = !c.cesni;
@@ -475,7 +488,7 @@ function applyConfig(c) {
   shownPos = null;
   [kmin, kmax] = c.koma_range; tol = c.tolerance;
   // Compact summary in the top bar, so the settings panel can stay closed on a phone
-  $('modeLabel').textContent = [c.ahenk, c.makam || (c.cesni ? `${cesniLabel(c.cesni)}${c.cesni_perde ? ' · ' + c.cesni_perde : ''}` : '')]
+  $('modeLabel').textContent = [c.ahenk, (c.makam && makamLabel(c.makam)) || (c.cesni ? `${cesniLabel(c.cesni)}${c.cesni_perde ? ' · ' + c.cesni_perde : ''}` : '')]
     .filter(Boolean).join(' · ');
   $('base').textContent = `${T('base')}: ${c.base_freq} Hz`;
   $('err').className = c.notice && !c.error ? 'note' : '';

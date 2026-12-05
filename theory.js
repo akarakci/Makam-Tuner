@@ -72,6 +72,8 @@ export function spell(koma, komasPerOctave = 53) {
 }
 
 // ---- Data loading -------------------------------------------------------------------------
+export const ALL_PERDES = 'Tüm perdeler';   // built-in "makam" made of every perde of the düzen
+
 export const DEFAULT_SETTINGS = {
   ahenk: null, makam: null, diapason: 440, tolerance: 0.33, threshold_db: -50,
   hold_ms: 250, microphone: '', needle_tau: 0.12, needle_spring: 9,
@@ -138,8 +140,14 @@ export function loadData(raw) {
     }
     if (!perdes.length) throw new Error(`Makam ${m.name} has no perdes`);
     const mk = m.koma_positions ? parseKomas(m.koma_positions, `(makam ${m.name})`) : null;
-    makams.set(m.name, { name: m.name, duzen: dname, perdes, komaPositions: mk });
+    const type = m.type ?? 'makam';
+    if (type !== 'makam' && type !== 'dizi') throw new Error(`Makam ${m.name}: type must be "makam" or "dizi", got "${type}"`);
+    if (m.name === ALL_PERDES) throw new Error(`"${ALL_PERDES}" is built in; please use another name for your makam`);
+    makams.set(m.name, { name: m.name, duzen: dname, perdes, komaPositions: mk, type, nameEn: m.name_en || null, builtin: false });
   }
+  // Built-in pitch set: every perde of the (first) perde düzeni
+  makams.set(ALL_PERDES, { name: ALL_PERDES, duzen: firstDuzen, perdes: [...duzenler.get(firstDuzen).values()],
+                           komaPositions: null, type: 'dizi', nameEn: 'All perdes', builtin: true });
 
   const cesniler = new Map();
   for (const c of raw.cesniler || []) {
@@ -158,7 +166,8 @@ export function loadData(raw) {
   return {
     ahenks, duzenler, makams, komaPositions, cesniler, defaults, defaultDiapason,
     komasPerOctave: kpo,
-    order: { ahenks: [...ahenks.keys()], makams: [...makams.keys()], cesniler: [...cesniler.keys()] },
+    order: { ahenks: [...ahenks.keys()], makams: [ALL_PERDES, ...[...makams.keys()].filter(n => n !== ALL_PERDES)],
+             cesniler: [...cesniler.keys()] },
   };
 }
 
@@ -197,7 +206,8 @@ export class Tuner {
     this.tolerance = Number(d.tolerance ?? 0.33);
     this.notice = null;
     this.makam = null;
-    this.lastMakam = d.makam || data.order.makams[0];
+    // Without a default, start with the first makam/dizi of the data file (not the built-in set)
+    this.lastMakam = d.makam || data.order.makams.find(n => !data.makams.get(n).builtin) || ALL_PERDES;
     this.duzen = data.makams.get(this.lastMakam).duzen;
     this.cesni = null;
     this.cesniPerde = null;
