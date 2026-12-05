@@ -28,34 +28,49 @@
   },
   "ahenks": [
     {
+      "name": "Bolahenk Nısfiye",
+      "ratio": "4/3",
+      "_note": "Rast sounds D5 - 22 komas above Kız"
+    },
+    {
+      "name": "Sipürde",
+      "ratio": "32/27",
+      "_note": "Rast sounds C5 - 13 komas above Kız"
+    },
+    {
+      "name": "Müstahsen",
+      "ratio": "9/8",
+      "_note": "Rast sounds B4 - 9 komas above Kız"
+    },
+    {
       "name": "Yıldız",
-      "ratio": "256/243",
-      "_note": "Rast sounds D4"
+      "ratio": "16/15",
+      "_note": "Rast sounds B(b')4 - 5 komas above Kız"
     },
     {
       "name": "Kız",
       "ratio": "1",
-      "_note": "Rast sounds A4"
+      "_note": "Rast sounds A4 - reference ahenk"
     },
     {
       "name": "Mansur",
       "ratio": "8/9",
-      "_note": "Rast sounds G4"
+      "_note": "Rast sounds G4 - 9 komas below Kız"
     },
     {
       "name": "Şah",
       "ratio": "4/5",
-      "_note": "Rast sounds F'4"
+      "_note": "Rast sounds F'4 - 17 komas below Kız"
     },
     {
       "name": "Davud",
       "ratio": "3/4",
-      "_note": "Rast sounds E#4"
+      "_note": "Rast sounds E#4 - 22 komas below Kız"
     },
     {
       "name": "Bolahenk",
       "ratio": "2/3",
-      "_note": "Rast sounds D4"
+      "_note": "Rast sounds D4 - 31 komas below Kız"
     }
   ],
   "komas_per_octave": 53,
