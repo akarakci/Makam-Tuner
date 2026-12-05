@@ -23,6 +23,7 @@
     "microphone": "",
     "needle_tau": 0.05,
     "needle_spring": 35,
+    "octave_guard": "normal",
     "cesni": null,
     "cesni_perde": null
   },

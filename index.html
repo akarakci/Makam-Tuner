@@ -37,7 +37,7 @@
   }
   @media (min-width: 1100px) {   /* wide screens: each row on one line */
     #settings .r2 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-    #settings .r3 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    #settings .r3 { grid-template-columns: repeat(8, minmax(0, 1fr)); }
   }
   .lt { display: flex; align-items: center; gap: 5px; }
   .q { width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 1px solid var(--line);
@@ -134,6 +134,7 @@
       <label><span class="lt"><span data-t="hold"></span><button type="button" class="q" data-help="hold" aria-label="?">?</button></span> <input id="hold" type="number" inputmode="numeric" step="5" min="0" max="2000"></label>
       <label><span class="lt"><span data-t="tau"></span><button type="button" class="q" data-help="tau" aria-label="?">?</button></span> <input id="tau" type="number" inputmode="decimal" step="0.005" min="0.005" max="1"></label>
       <label><span class="lt"><span data-t="spring"></span><button type="button" class="q" data-help="spring" aria-label="?">?</button></span> <input id="spring" type="number" inputmode="numeric" step="1" min="1" max="200"></label>
+      <label><span class="lt"><span data-t="guard"></span><button type="button" class="q" data-help="guard" aria-label="?">?</button></span> <select id="guard"><option value="normal" data-t="guardNormal"></option><option value="strict" data-t="guardStrict"></option></select></label>
     </div>
     <div class="wide"><button id="reset" data-t="reset"></button></div>
   </div>
