@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id);
 // ---- Text ---------------------------------------------------------------------------------
 const STR = {
   tr: { ahenk: 'Ahenk', diapason: 'Diyapazon (Hz)', makam: 'Makam', tolerance: 'Tolerans (± koma)',
-        gate: 'Eşik (dB)', hold: 'Bekleme (ms)', lang: 'Dil', reset: 'Varsayılanlara dön', guard: 'Oktav koruması', guardNormal: 'Normal', guardStrict: 'Sıkı',
+        gate: 'Eşik (dB)', hold: 'Bekleme (ms)', lang: 'Dil', reset: 'Varsayılanlara dön', guard: 'Oktav koruması', guardNormal: 'Normal', guardStrict: 'Sıkı', instrument: 'Çalgı', instNey: 'Ney', instStrings: 'Telli (keman, ud…)',
         freq: 'Frekans', target: 'Perde', dev: 'Sapma', cents: 'Cent', level: 'Seviye',
         base: 'Ahenk taban frekansı', flat: 'pes ♭', sharp: 'tiz ♯', koma: 'KOMA', komaUnit: 'koma',
         up: n => `${n} oktav tiz`, down: n => `${n} oktav pes`, demoOn: 'Demo modu (mikrofon kapalı)',
@@ -31,12 +31,13 @@ const STR = {
           gate: 'Bu seviyenin altındaki sesler (nefes, oda gürültüsü) yok sayılır. Daha düşük değer = daha hassas.',
           hold: 'Yeni perdenin adı görünmeden önce o perdenin kaç milisaniye tutulması gerektiği. Kısa süsleme ve kaydırmaları atlar.',
           tau: 'İbreye giden ölçümlerin ortalama süresi (saniye). Büyük = daha sakin, küçük = daha çabuk tepki.\nÖneriler (Yumuşatma / İbre hızı):\n• Hızlı pasajlar: 0.03 / 60\n• Genel kullanım: 0.05 / 35\n• Uzun sesler: 0.08 / 20',
-          guard: 'Bir perdeyi tutarken bir oktav aşağıdan okunan değerleri (alt sesleri) ne kadar sıkı bastıracağı. Sıkı: tutulan perdenin alt sesi hiç kazanmaz; gerçek bir oktav atlaması yine ~0,1 sn içinde görünür.',
+          instrument: 'Ney: neyin alt seslerini (bir oktav aşağıda okunan değerleri) düzeltir. Telli: keman, ud gibi çalgılar için; zayıf temel sesli notalar (sordin, pizzicato) bir oktav yukarıda okunmaz.',
+          guard: 'Bir perdeyi tutarken bir oktav aşağıdan okunan değerleri (alt sesleri) ne kadar sıkı bastıracağı. Sıkı: ney için; tutulan perdenin alt sesi kazanmaz, gerçek bir oktav atlaması yine ~0,1 sn içinde görünür. Keman gibi telli çalgılar için Normal önerilir.',
           spring: 'İbrenin yeni değeri ne kadar hızlı izlediği. Büyük = daha hızlı.\nÖneriler (Yumuşatma / İbre hızı):\n• Hızlı pasajlar: 0.03 / 60\n• Genel kullanım: 0.05 / 35\n• Uzun sesler: 0.08 / 20',
         },
         letters: { do: 'Do', re: 'Re', mi: 'Mi', fa: 'Fa', sol: 'Sol', la: 'La', si: 'Si' } },
   en: { ahenk: 'Ahenk', diapason: 'Diapason (Hz)', makam: 'Makam', tolerance: 'Tolerance (± koma)',
-        gate: 'Threshold (dB)', hold: 'Hold (ms)', lang: 'Language', reset: 'Reset to defaults', guard: 'Octave guard', guardNormal: 'Normal', guardStrict: 'Strict',
+        gate: 'Threshold (dB)', hold: 'Hold (ms)', lang: 'Language', reset: 'Reset to defaults', guard: 'Octave guard', guardNormal: 'Normal', guardStrict: 'Strict', instrument: 'Instrument', instNey: 'Ney', instStrings: 'Strings (violin, oud…)',
         freq: 'Frequency', target: 'Target', dev: 'Deviation', cents: 'Cents', level: 'Level',
         base: 'Ahenk base frequency', flat: 'flat ♭', sharp: 'sharp ♯', koma: 'KOMA', komaUnit: 'koma',
         up: n => `${n} octave${n > 1 ? 's' : ''} up`, down: n => `${n} octave${n > 1 ? 's' : ''} down`,
@@ -60,7 +61,8 @@ const STR = {
           gate: 'Sounds below this level (breath, room noise) are ignored. Lower = more sensitive.',
           hold: 'How many milliseconds a new perde must be held before its name changes. Skips short grace notes and slides.',
           tau: 'Seconds of averaging on the needle. Larger = calmer, smaller = quicker to react.\nSuggested (Smoothing / Needle speed):\n• Fast passages: 0.03 / 60\n• General use: 0.05 / 35\n• Long notes: 0.08 / 20',
-          guard: 'How firmly readings an octave below a held perde (undertones) are suppressed. Strict: an undertone of the held perde never wins; a real octave leap still shows within ~0.1 s.',
+          instrument: 'Ney: corrects the ney\'s undertones (readings an octave below). Strings: for violin, oud and similar; notes with a weak fundamental (practice mute, pizzicato) are not read an octave high.',
+          guard: 'How firmly readings an octave below a held perde (undertones) are suppressed. Strict: meant for the ney; an undertone of the held perde does not win, a real octave leap still shows within ~0.1 s. For string instruments such as the violin, Normal is recommended.',
           spring: 'How fast the needle follows. Larger = faster.\nSuggested (Smoothing / Needle speed):\n• Fast passages: 0.03 / 60\n• General use: 0.05 / 35\n• Long notes: 0.08 / 20',
         },
         letters: { do: 'C', re: 'D', mi: 'E', fa: 'F', sol: 'G', la: 'A', si: 'B' } },
@@ -81,6 +83,12 @@ let rawData = null, tuner = null, stabilizer = null;
 let gateDb = -50, demo = false, errorText = '';
 let needleTau = 0.12, needleSpring = 9;
 const smoother = new PitchSmoother(5);
+let instrument = 'ney';   // 'ney' (undertone corrections) or 'strings' (violin, oud…)
+function setInstrument(v) {
+  instrument = v === 'strings' ? 'strings' : 'ney';
+  smoother.undertoneRules = instrument === 'ney';
+  smoother.reset();
+}
 let lastVoiced = 0;
 
 // Only the settings you change on this device are remembered; everything else comes
@@ -98,6 +106,7 @@ function rememberChange(body) {
   if (body.needle_tau !== undefined) o.needle_tau = needleTau;
   if (body.needle_spring !== undefined) o.needle_spring = needleSpring;
   if (body.octave_guard !== undefined) o.octave_guard = smoother.strict ? 'strict' : 'normal';
+  if (body.instrument !== undefined) o.instrument = instrument;
   if (body.makam !== undefined || body.cesni !== undefined || body.cesni_perde !== undefined) {
     o.selection = { makam: tuner.makam, cesni: tuner.cesni, cesni_perde: tuner.cesniPerde };
   }
@@ -112,6 +121,7 @@ function buildTuner(useSaved) {
   needleTau = data.defaults.needle_tau;
   needleSpring = data.defaults.needle_spring;
   smoother.strict = data.defaults.octave_guard === 'strict';
+  setInstrument(data.defaults.instrument);
   const s = useSaved ? store.get(CHANGES, null) : null;
   if (!s) return;
   const tryIt = kw => { try { tuner.configure(kw); } catch (e) { /* no longer valid in the data */ } };
@@ -123,6 +133,7 @@ function buildTuner(useSaved) {
   if (Number.isFinite(s.needle_tau)) needleTau = s.needle_tau;
   if (Number.isFinite(s.needle_spring)) needleSpring = s.needle_spring;
   if (s.octave_guard === 'normal' || s.octave_guard === 'strict') smoother.strict = s.octave_guard === 'strict';
+  if (s.instrument === 'ney' || s.instrument === 'strings') setInstrument(s.instrument);
   const sel = s.selection;
   if (sel) {
     if (sel.makam) tryIt({ makam: sel.makam });
@@ -141,7 +152,7 @@ function configDict() {
     ahenk: t.ahenk, makam: t.makam, diapason: t.diapason, tolerance: t.tolerance,
     koma_range: t.komaRange, base_freq: Math.round(t.baseFreq * 100) / 100,
     gate_db: gateDb, hold_ms: Math.round(stabilizer.hold * 1000),
-    needle_tau: needleTau, needle_spring: needleSpring, octave_guard: smoother.strict ? 'strict' : 'normal',
+    needle_tau: needleTau, needle_spring: needleSpring, octave_guard: smoother.strict ? 'strict' : 'normal', instrument,
     mode: t.mode, cesni: t.cesni, cesni_perde: t.cesniPerde,
     cesni_perde_options: t.cesni ? t.cesniPerdeOptions() : [],
     notice: t.notice, error: errorText,
@@ -160,6 +171,7 @@ function apply(body) {
   for (const k of ['needle_tau', 'needle_spring']) if (body[k] !== undefined && !Number.isFinite(body[k])) delete body[k];
   if (body.needle_tau !== undefined) needleTau = Math.max(0.005, Math.min(1, body.needle_tau));
   if (body.octave_guard === 'normal' || body.octave_guard === 'strict') smoother.strict = body.octave_guard === 'strict';
+  if (body.instrument === 'ney' || body.instrument === 'strings') setInstrument(body.instrument);
   if (body.needle_spring !== undefined) needleSpring = Math.max(1, Math.min(200, body.needle_spring));
   if (body.gate_db !== undefined) gateDb = body.gate_db;
   if (body.hold_ms !== undefined) stabilizer.hold = Math.max(0, Math.min(2, body.hold_ms / 1000));
@@ -188,7 +200,7 @@ function onPitch(freq, level) {
 function analyse(frame, sampleRate) {
   const level = rmsDb(frame);
   if (level < gateDb) { smoother.reset(); onPitch(null, level); return; }
-  const { freq, confidence, halfFit } = yin(frame, sampleRate);
+  const { freq, confidence, halfFit } = yin(frame, sampleRate, 80, 2000, 0.15, instrument === 'ney');
   if (freq === null || confidence < 0.7) { onPitch(null, level); return; }
   onPitch(smoother.push(freq, halfFit), level);
 }
@@ -499,6 +511,8 @@ function applyConfig(c) {
   setField('tau', c.needle_tau);
   setField('spring', c.needle_spring);
   if (c.octave_guard) $('guard').value = c.octave_guard;
+  if (c.instrument) $('instrument').value = c.instrument;
+  $('guard').disabled = c.instrument === 'strings';      // Sıkı is only about ney undertones
   shownPos = null;
   [kmin, kmax] = c.koma_range; tol = c.tolerance;
   // Compact summary in the top bar, so the settings panel can stay closed on a phone
@@ -543,7 +557,9 @@ function onReading(d) {
     const cn = currentNote(); if (cn) cn.classList.add('idle');
     return;
   }
-  target = d.koma;
+  // Limit before smoothing: a stray reading (e.g. an octave off, −53 koma) must not drag the
+  // averaged needle far past the edge, where it would stay pinned until it slowly recovers.
+  target = Math.max(kmin - 0.5, Math.min(kmax + 0.5, d.koma));
   curColor = pitchColor(d.koma);
   setName(d.perde, d.pos);
   const now = currentName();
@@ -575,6 +591,7 @@ $('hold').onchange = () => apply({ hold_ms: num('hold') });
 $('tau').onchange = () => apply({ needle_tau: num('tau') });
 $('spring').onchange = () => apply({ needle_spring: num('spring') });
 $('guard').onchange = e => apply({ octave_guard: e.target.value });
+$('instrument').onchange = e => apply({ instrument: e.target.value });
 $('device').onchange = async e => {
   const id = e.target.value;
   const o = store.get(CHANGES, {}) || {};

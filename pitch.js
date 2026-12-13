@@ -13,7 +13,7 @@ const SUBOCTAVE_TOLERANCE = 0.15;
 // Measured on synthetic ney tones: with an undertone, half the period fits with a cmnd of
 // about 0.1-0.5; for genuinely low notes it never fits better than ~0.55, usually above 1.
 
-export function yin(frame, sr, fmin = 80, fmax = 2000, threshold = 0.15) {
+export function yin(frame, sr, fmin = 80, fmax = 2000, threshold = 0.15, preferHalf = true) {
   const n = frame.length;
   const w = n >> 1;
   const tauMin = Math.max(2, Math.floor(sr / fmax));
@@ -67,7 +67,24 @@ export function yin(frame, sr, fmin = 80, fmax = 2000, threshold = 0.15) {
   // Octave-error guard: a breathy or unstable note (or an undertone) can make two periods
   // match better than one, reading an octave low. If half the period also fits well, take
   // it. A genuinely low note fits badly at half its period, so it is not affected.
-  for (;;) {
+  // (Ney only. A violin with a weak fundamental, e.g. practice mute or pizzicato, also fits
+  // half its period well, and there the longer period IS the note: preferHalf = false.)
+  // Breath noise can also make three or five periods match best (reading f/3, f/5: the
+  // display then jumps to unrelated lower perdes). So first look at a fifth and a third of
+  // the period too, with the same rule. (A quarter is two halvings, done below; testing it
+  // directly could land on half of the real period, an octave too high.)
+  if (preferHalf) {
+    for (const k of [5, 3]) {
+      const part = tau / k;
+      const lo = Math.max(tauMin, Math.floor(part * 0.97) - 1), hi = Math.min(tauMax - 1, Math.floor(part * 1.03) + 1);
+      if (hi <= lo || part < tauMin) continue;
+      let cand = lo;
+      for (let t = lo; t <= hi; t++) if (cmnd[t] < cmnd[cand]) cand = t;
+      if (cmnd[cand] < HALF_FIT_MAX || cmnd[cand] < Math.min(cmnd[tau] + SUBOCTAVE_TOLERANCE, 0.5)) { tau = cand; break; }
+    }
+  }
+
+  while (preferHalf) {
     const half = tau / 2;
     const lo = Math.max(tauMin, Math.floor(half * 0.97) - 1), hi = Math.min(tauMax - 1, Math.floor(half * 1.03) + 1);
     if (hi <= lo) break;
@@ -117,26 +134,51 @@ export function rmsDb(frame) {
 }
 
 /**
- * Median filter in the log-frequency domain, with an octave guard: while a note is held,
- * a reading an octave below or above it is treated as a detection slip and folded back,
- * unless the new octave persists for `octaveFrames` readings in a row (a real octave leap).
+ * Median filter in the log-frequency domain, with an octave guard (port of PitchSmoother in
+ * pitch.py; frame counts are halved because the browser analyses ~45 times a second, not ~94).
+ *
+ * While a note is held, a reading an octave below or above it is treated as a detection slip
+ * and folded back, unless the new octave persists for `octaveFrames` readings (a real leap).
+ * Settling: during the first `settleFrames` readings of a note the guard is off, so an octave
+ * change there (a bow attack or breath onset that starts an octave high) is taken as the real
+ * pitch arriving. If the held note looked like an undertone and a clean reading an octave above
+ * arrives, that is the real note emerging and is taken at once.
+ * Strict mode: a reading an octave below the held note that still fits well at half its period
+ * is an undertone and is folded back, unless such readings persist for `strictEscape` readings.
  */
 export class PitchSmoother {
-  constructor(size = 5, octaveFrames = 6, strict = false) {     // 6 readings ≈ 130 ms at 45 readings/s
-    this.size = size; this.octaveFrames = octaveFrames; this.strict = strict; this.history = []; this.slips = [];
+  constructor(size = 5, octaveFrames = 6, strict = false, settleFrames = 5, strictEscape = 22, undertoneRules = true) {
+    this.size = size; this.octaveFrames = octaveFrames; this.strict = strict;
+    this.undertoneRules = undertoneRules;  // ney: a lower octave may be an undertone (off for strings)
+    this.settleFrames = settleFrames;      // ≈ 110 ms
+    this.strictEscape = strictEscape;      // ≈ 0.5 s
+    this.reset();
   }
   static median(a) {
     const s = [...a].sort((p, q) => p - q), m = s.length >> 1;
     return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
   }
-  // Strict mode: a reading an octave *below* the held note whose octave above still fits well
-  // is an undertone of the held note, so it is folded back and never accepted as a new octave.
   push(freq, halfFit = null) {
     let lf = Math.log2(freq);
-    if (this.history.length) {
-      const d = lf - PitchSmoother.median(this.history);
-      if (this.strict && halfFit !== null && Math.abs(d + 1) < 0.06 && halfFit < PitchSmoother.STRICT_HALF_FIT) {
+    const H = PitchSmoother.STRICT_HALF_FIT, med = a => PitchSmoother.median(a);
+    this.age += 1;
+    if (this.history.length && this.age <= this.settleFrames) {
+      // Note still settling: no octave guard; a big jump just restarts the median
+      if (Math.abs(lf - med(this.history)) > 0.3) { this.history = []; this.halfFits = []; }
+      this.slips = [];
+    } else if (this.history.length) {
+      const d = lf - med(this.history);
+      if (this.undertoneRules && halfFit !== null && Math.abs(d - 1) < 0.06 && halfFit >= H && this.halfFits.length && med(this.halfFits) < H) {
+        // The held note looked like an undertone and a clean reading an octave above arrives
+        this.history = []; this.slips = []; this.halfFits = [];
+      } else if (this.undertoneRules && this.strict && halfFit !== null && Math.abs(d + 1) < 0.06 && halfFit < H) {
         this.slips = [];
+        this.folds.push(lf);
+        if (this.folds.length >= this.strictEscape) {
+          // An undertone comes and goes; a lower note that persists this long is real
+          this.history = this.folds.slice(-this.size); this.folds = []; this.halfFits = [];
+          return 2 ** med(this.history);
+        }
         lf += 1;                                            // undertone of the held note: keep its octave
       } else if (Math.abs(Math.abs(d) - 1) < 0.06) {        // about an octave away (±70 cents)
         this.slips.push(lf);
@@ -144,18 +186,23 @@ export class PitchSmoother {
           lf -= Math.round(d);                              // fold back to the held octave
         } else {
           this.history = this.slips.slice(-this.size);      // it persisted: accept the new octave
-          this.slips = [];
-          return 2 ** PitchSmoother.median(this.history);
+          this.slips = []; this.halfFits = [];
+          return 2 ** med(this.history);
         }
       } else {
         this.slips = [];
-        if (Math.abs(d) > 0.3) this.history = [];           // any other big jump: new note
+        if (Math.abs(d) > 0.3) { this.history = []; this.halfFits = []; this.age = 1; }   // new note
       }
+    }
+    const ref = this.history.length ? med(this.history) : lf;
+    if (!(this.folds.length && Math.abs(lf - ref) < 0.06 && Math.abs(this.folds[this.folds.length - 1] + 1 - lf) < 0.06)) {
+      this.folds = [];                                      // the run of undertone readings is broken
     }
     this.history.push(lf);
     this.history = this.history.slice(-this.size);
-    return 2 ** PitchSmoother.median(this.history);
+    if (halfFit !== null) this.halfFits = [...this.halfFits, halfFit].slice(-this.size);
+    return 2 ** med(this.history);
   }
-  reset() { this.history = []; this.slips = []; }
+  reset() { this.history = []; this.slips = []; this.folds = []; this.halfFits = []; this.age = 0; }
 }
 PitchSmoother.STRICT_HALF_FIT = 1.0;   // genuinely low notes: ~1.1 or more (very weak fundamental: ~0.55)

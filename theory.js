@@ -77,7 +77,7 @@ export const ALL_PERDES = 'Tüm perdeler';   // built-in "makam" made of every p
 export const DEFAULT_SETTINGS = {
   ahenk: null, makam: null, diapason: 440, tolerance: 0.33, threshold_db: -50,
   hold_ms: 250, microphone: '', needle_tau: 0.12, needle_spring: 9,
-  cesni: null, cesni_perde: null, octave_guard: 'normal',
+  cesni: null, cesni_perde: null, octave_guard: 'normal', instrument: 'ney',
 };
 
 function parseKomas(raw, where) {
@@ -183,6 +183,9 @@ function parseDefaults(raw, ahenks, makams, cesniler, perdes) {
   if (d.makam != null && d.makam !== '' && !makams.has(d.makam)) throw new Error(`defaults.makam "${d.makam}" is not one of the makams`);
   if (d.cesni && !cesniler.has(d.cesni)) throw new Error(`defaults.cesni "${d.cesni}" is not one of the çeşniler`);
   if (d.cesni_perde && !perdes.has(d.cesni_perde)) throw new Error(`defaults.cesni_perde "${d.cesni_perde}" is not a perde of the perde düzeni`);
+  if (d.instrument !== 'ney' && d.instrument !== 'strings') {
+    throw new Error(`defaults.instrument must be "ney" or "strings", got ${JSON.stringify(d.instrument)}`);
+  }
   if (d.octave_guard !== 'normal' && d.octave_guard !== 'strict') {
     throw new Error(`defaults.octave_guard must be "normal" or "strict", got ${JSON.stringify(d.octave_guard)}`);
   }
