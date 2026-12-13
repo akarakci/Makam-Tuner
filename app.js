@@ -544,7 +544,30 @@ function showHint() {
   return true;
 }
 
-const fmt = (v, d = 1) => (v > 0 ? '+' : '') + v.toFixed(d);
+const fmt = (v, d = 1) => { const r = Number(v.toFixed(d)) || 0; return (r > 0 ? '+' : '') + r.toFixed(d); };   // no "-0.0"
+
+// The numbers and colours show the median of the readings of the last READOUT_MS, refreshed at
+// that rate (like a typical tuner), so they don't flicker. The needle has its own smoothing.
+const READOUT_MS = 200;
+let readBuf = [], readPos = null, readShownAt = 0;
+const median = a => { const s = [...a].sort((p, q) => p - q), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+function showNumbers(d) {
+  const t = performance.now();
+  if (d.pos !== readPos) { readBuf = []; readPos = d.pos; readShownAt = 0; }   // new perde: show at once
+  readBuf.push(d);
+  if (readShownAt && t - readShownAt < READOUT_MS) return;
+  readShownAt = t;
+  const koma = median(readBuf.map(r => r.koma));
+  curColor = pitchColor(koma);
+  currentName().style.color = curColor;
+  const cn = currentNote(); if (cn) cn.style.color = curColor;
+  $('koma').style.color = curColor;
+  $('freq').textContent = median(readBuf.map(r => r.freq)).toFixed(1) + ' Hz';
+  $('pfreq').textContent = d.perde_freq.toFixed(1) + ' Hz';
+  $('koma').textContent = fmt(koma, 1) + ' ' + T('komaUnit') + (koma < kmin || koma > kmax ? ' ⟂' : '');
+  $('cents').textContent = fmt(median(readBuf.map(r => r.cents)));
+  readBuf = [];
+}
 
 function onReading(d) {
   lastReading = d;
@@ -553,6 +576,7 @@ function onReading(d) {
   const cur = currentName();
   if (showHint()) return;
   if (!d.voiced) {
+    readBuf = []; readShownAt = 0;                 // next note: show its first reading at once
     if (cur) cur.classList.add('idle');
     const cn = currentNote(); if (cn) cn.classList.add('idle');
     return;
@@ -560,22 +584,13 @@ function onReading(d) {
   // Limit before smoothing: a stray reading (e.g. an octave off, −53 koma) must not drag the
   // averaged needle far past the edge, where it would stay pinned until it slowly recovers.
   target = Math.max(kmin - 0.5, Math.min(kmax + 0.5, d.koma));
-  curColor = pitchColor(d.koma);
   setName(d.perde, d.pos);
-  const now = currentName();
-  now.classList.remove('idle');
-  now.style.color = curColor;
-  const note = setNote(d.nota);
-  note.classList.remove('idle');
-  note.style.color = curColor;
-  $('koma').style.color = curColor;
+  currentName().classList.remove('idle');
+  setNote(d.nota).classList.remove('idle');
   $('prev').textContent = d.prev || '';
   $('next').textContent = d.next || '';
   $('octave').textContent = d.octave ? (d.octave > 0 ? T('up')(d.octave) : T('down')(-d.octave)) : '';
-  $('freq').textContent = d.freq.toFixed(1) + ' Hz';
-  $('pfreq').textContent = d.perde_freq.toFixed(1) + ' Hz';
-  $('koma').textContent = fmt(d.koma, 2) + ' ' + T('komaUnit') + (d.over_range ? ' ⟂' : '');
-  $('cents').textContent = fmt(d.cents);
+  showNumbers(d);
 }
 
 // ---- Controls -----------------------------------------------------------------------------------
