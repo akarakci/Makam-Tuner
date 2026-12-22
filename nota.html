@@ -41,6 +41,7 @@
   button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
   button:disabled { opacity: .4; cursor: not-allowed; }
   #rec { font-weight: 600; min-width: 128px; }
+  #metroBtn.on { border-color: var(--accent); color: var(--accent); }
   #rec.on { background: var(--rec); border-color: var(--rec); color: #fff; }
   #tap { min-width: 0; padding: 7px 10px; }
   .tempo { display: flex; gap: 6px; align-items: center; }
@@ -83,7 +84,7 @@
     .r1 h1 { flex: 1; }
     .r1 h1 { white-space: nowrap; }
     #rec { min-width: 0; flex: 1 1 100%; order: 10; padding: 10px; font-size: 16px; }
-    #clear, #xml { order: 11; flex: 1 1 0; }
+    #clear, #xml, #metroBtn { order: 11; flex: 1 1 0; }
     button { padding: 7px 10px; font-size: 13px; }
     select, input { font-size: 14px; min-width: 0; }
     label { font-size: 10px; }
@@ -105,6 +106,7 @@
     <h1>Makam Nota</h1>
     <a class="back" href="./" data-t="tuner"></a>
     <span class="spacer"></span>
+    <button id="metroBtn" type="button"></button>
     <button id="rec" type="button"></button>
     <button id="clear" type="button" data-t="clear"></button>
     <button id="xml" type="button" data-t="export"></button>

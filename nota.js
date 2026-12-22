@@ -9,7 +9,7 @@ import { G } from './glyphs.js';
 
 const $ = id => document.getElementById(id);
 const STR = {
-  tr: { tuner: '← Akort', freeName: 'Serbest (Taksim)', resetNota: 'Nota ayarlarını sıfırla', micDenied: 'Mikrofon izni verilmedi. Tarayıcı ayarlarından bu siteye mikrofon izni verin.', micNone: 'Mikrofon bulunamadı.', dataErr: 'makam_data.json okunamadı: ', demoOn: 'Deneme modu: sentetik ses', rec: '● Kaydet', stop: '■ Durdur', clear: 'Temizle', export: 'MusicXML indir',
+  tr: { tuner: '← Akort', practiceOff: '▶ Metronom', practiceOn: '■ Metronom', freeName: 'Serbest (Taksim)', resetNota: 'Nota ayarlarını sıfırla', micDenied: 'Mikrofon izni verilmedi. Tarayıcı ayarlarından bu siteye mikrofon izni verin.', micNone: 'Mikrofon bulunamadı.', dataErr: 'makam_data.json okunamadı: ', demoOn: 'Deneme modu: sentetik ses', rec: '● Kaydet', stop: '■ Durdur', clear: 'Temizle', export: 'MusicXML indir',
         ahenk: 'Ahenk', makam: 'Makam', usul: 'Usul', tempo: 'Tempo', tap: 'Vur', quantum: 'En kısa nota',
         countin: 'Giriş ölçüsü', metro: 'Metronom', names: 'Perde adları', donanim: 'Donanım',
         donAuto: 'Makamdan', donNone: 'Yok', minNote: 'En kısa perde (ms)', gap: 'Sessizlik (ms)',
@@ -17,13 +17,13 @@ const STR = {
         fill: 'Nefes boşluklarını doldur', lang: 'Dil', diziler: 'Diziler', makamlar: 'Makamlar',
         cesniMode: 'Çeşni: ', none: '— yok —', countdown: 'Giriş', notes: 'nota',
         empty: 'Usulü ve tempoyu seçin, <b>Kaydet</b>\'e basın ve metronomun giriş ölçüsünden sonra çalmaya başlayın.<br>Çaldığınız perdeler, seçili makama göre Arel-Ezgi-Uzdilek nazariyatıyla yazılır.',
-        hint: '<kbd>Boşluk</kbd> kaydı başlatır/durdurur, <kbd>T</kbd> tempo vurur. Kayıttan sonra tempo, usul, en kısa nota ve ızgara kaydırma değişirse nota yeniden yazılır. Metronomu kulaklıkla dinleyin; hoparlörden gelen tık mikrofona karışabilir. Rast her ahenkte Sol (G4) olarak yazılır. <b>Esnek tempo</b> açıkken metronom yalnızca giriş ölçüsünü çalar; sonra nota sizin hızlanıp yavaşlamanızı izler. Taksim için usul menüsünden <b>Serbest (taksim)</b>\'i seçin; kayıttan sonra <b>Referans</b> değiştirilerek nota değerleri hızlandırılıp yavaşlatılabilir.',
+        hint: '<kbd>Boşluk</kbd> kaydı başlatır/durdurur, <kbd>T</kbd> tempo vurur, <kbd>M</kbd> metronomu kayıt olmadan çalar/durdurur. Kayıttan sonra tempo, usul, en kısa nota ve ızgara kaydırma değişirse nota yeniden yazılır. Metronomu kulaklıkla dinleyin; hoparlörden gelen tık mikrofona karışabilir. Rast her ahenkte Sol (G4) olarak yazılır. <b>Esnek tempo</b> açıkken metronom yalnızca giriş ölçüsünü çalar; sonra nota sizin hızlanıp yavaşlamanızı izler. Taksim için usul menüsünden <b>Serbest (taksim)</b>\'i seçin; kayıttan sonra <b>Referans</b> değiştirilerek nota değerleri hızlandırılıp yavaşlatılabilir.',
         letters: { do: 'Do', re: 'Re', mi: 'Mi', fa: 'Fa', sol: 'Sol', la: 'La', si: 'Si' },
         micErr: 'Mikrofon hatası',
         ref: 'Referans ♪ (ms)', breath: 'Nefes arası (ms)', auto: 'otomatik',
         flex: 'Esnek tempo', follow: 'Tempo takibi (0–1)',
         emptyFree: '<b>Serbest (Taksim)</b>: metronom ve usul yok. <b>Kaydet</b>\'e basın ve çalın.<br>En sık çaldığınız nota uzunluğu sekizlik (♪) olarak yazılır; nefesler cümleleri ayırır (virgül ve kesik çizgi), çok uzun tutulan perdelere durak (𝄐) konur.' },
-  en: { tuner: '← Tuner', freeName: 'Serbest (Taksim)', resetNota: 'Reset Nota settings', micDenied: 'Microphone permission was denied. Allow the microphone for this site in the browser settings.', micNone: 'No microphone found.', dataErr: 'Could not read makam_data.json: ', demoOn: 'Demo mode: synthetic sound', rec: '● Record', stop: '■ Stop', clear: 'Clear', export: 'Download MusicXML',
+  en: { tuner: '← Tuner', practiceOff: '▶ Metronome', practiceOn: '■ Metronome', freeName: 'Serbest (Taksim)', resetNota: 'Reset Nota settings', micDenied: 'Microphone permission was denied. Allow the microphone for this site in the browser settings.', micNone: 'No microphone found.', dataErr: 'Could not read makam_data.json: ', demoOn: 'Demo mode: synthetic sound', rec: '● Record', stop: '■ Stop', clear: 'Clear', export: 'Download MusicXML',
         ahenk: 'Ahenk', makam: 'Makam', usul: 'Usul', tempo: 'Tempo', tap: 'Tap', quantum: 'Shortest note',
         countin: 'Count-in bars', metro: 'Metronome', names: 'Perde names', donanim: 'Key signature',
         donAuto: 'From makam', donNone: 'None', minNote: 'Shortest perde (ms)', gap: 'Silence (ms)',
@@ -31,7 +31,7 @@ const STR = {
         fill: 'Fill breath gaps', lang: 'Language', diziler: 'Scales', makamlar: 'Makams',
         cesniMode: 'Çeşni: ', none: '— none —', countdown: 'Count-in', notes: 'notes',
         empty: 'Choose the usul and tempo, press <b>Record</b>, and start playing after the metronome\'s count-in bar.<br>The perdes you play are written in Arel-Ezgi-Uzdilek notation for the chosen makam.',
-        hint: '<kbd>Space</kbd> starts/stops recording, <kbd>T</kbd> taps the tempo. After recording, changing the tempo, usul, shortest note or grid shift rewrites the score. Use headphones for the metronome; clicks from a speaker can leak into the microphone. Rast is written as Sol (G4) in every ahenk. With <b>Flexible tempo</b> on, the metronome plays only the count-in; after that the score follows you as you speed up and slow down. For a taksim, choose <b>Serbest (taksim)</b> in the usul menu; after recording, change the <b>Reference</b> to write the notes with longer or shorter values.',
+        hint: '<kbd>Space</kbd> starts/stops recording, <kbd>T</kbd> taps the tempo, <kbd>M</kbd> starts/stops the metronome without recording. After recording, changing the tempo, usul, shortest note or grid shift rewrites the score. Use headphones for the metronome; clicks from a speaker can leak into the microphone. Rast is written as Sol (G4) in every ahenk. With <b>Flexible tempo</b> on, the metronome plays only the count-in; after that the score follows you as you speed up and slow down. For a taksim, choose <b>Serbest (taksim)</b> in the usul menu; after recording, change the <b>Reference</b> to write the notes with longer or shorter values.',
         letters: { do: 'C', re: 'D', mi: 'E', fa: 'F', sol: 'G', la: 'A', si: 'B' },
         micErr: 'Microphone error',
         ref: 'Reference ♪ (ms)', breath: 'Breath gap (ms)', auto: 'auto',
@@ -526,6 +526,8 @@ function applyScore(j) {
   $('rec').classList.toggle('on', recording);
   $('xml').disabled = !j.measures.length || recording;
   $('clear').disabled = recording;
+  if (practice && (j.free || recording)) stopPractice();
+  updatePracticeBtn();
   buildBeats();
   render();
 }
@@ -543,8 +545,8 @@ function applyConfig(c) {
 
 // ---- recording + metronome -----------------------------------------------------------
 let schedTimer = null, pollTimer = null, nextBeat = 0, metroT0 = 0;
-function click(when, kind) {
-  if (!audio || !metroOn) return;
+function click(when, kind, force = false) {
+  if (!audio || (!metroOn && !force)) return;
   const o = audio.createOscillator(), g = audio.createGain();
   o.frequency.value = kind === 2 ? 1760 : kind === 1 ? 1175 : 880;
   g.gain.setValueAtTime(0.0001, when);
@@ -592,7 +594,44 @@ function flash(idx, left) {
   $('countdown').textContent = left > 0 ? `${T('countdown')} ${left}` : '';
 }
 
+// ---- practice metronome: the usul's clicks without recording ---------------------------
+let practice = null;                 // { timer, next: audio-clock time of the next click, n: beat count, usul }
+function practiceTick() {
+  if (!practice || !score || !audio) return;
+  const u = score.usul, starts = groupStarts(u), beat = 60 / score.settings.tempo;
+  if (practice.usul !== u.name) { practice.usul = u.name; practice.n = 0; }   // new usul: start on its downbeat
+  while (practice.next - audio.currentTime < 0.15) {        // clicks are timed on the audio clock: exact spacing
+    const idx = practice.n % u.beats, dt = practice.next - audio.currentTime;
+    if (dt > -0.05) {
+      click(Math.max(audio.currentTime, practice.next), idx === 0 ? 2 : starts.has(idx) ? 1 : 0, true);
+      setTimeout(() => flash(idx, 0), Math.max(0, dt * 1000));
+    }
+    practice.n++;
+    practice.next += beat;           // tempo changes apply from the next click
+  }
+}
+function startPractice() {
+  if (!score || score.free || recording) return;
+  ensureAudio();
+  practice = { n: 0, next: audio.currentTime + 0.1, usul: score.usul.name, timer: setInterval(practiceTick, 25) };
+  practiceTick();
+  updatePracticeBtn();
+}
+function stopPractice() {
+  if (practice) clearInterval(practice.timer);
+  practice = null;
+  updatePracticeBtn();
+}
+function updatePracticeBtn() {
+  const b = $('metroBtn');
+  b.textContent = practice ? T('practiceOn') : T('practiceOff');
+  b.classList.toggle('on', !!practice);
+  b.disabled = recording || !!(score && score.free);
+}
+$('metroBtn').onclick = () => (practice ? stopPractice() : startPractice());
+
 async function startRec() {
+  stopPractice();
   if (!(await startInput())) return;
   $('msg').textContent = demo ? T('demoOn') : '';
   tr.start(now());
@@ -674,6 +713,7 @@ document.addEventListener('keydown', e => {
   if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
   if (e.code === 'Space') { e.preventDefault(); recording ? stopRec() : startRec(); }
   else if (e.key === 't' || e.key === 'T') tap();
+  else if (e.key === 'm' || e.key === 'M') (practice ? stopPractice() : startPractice());
 });
 
 function applyLang() {
