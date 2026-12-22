@@ -143,3 +143,14 @@ uses the built-in value.
 
 A misspelled key or an unknown ahenk/makam name stops the app with a message saying which one.
 
+## Nota page (`nota.html`)
+
+The **Nota ♪** button opens the live transcription page, the same as `/nota` in the Python app:
+sheet music in Arel-Ezgi-Uzdilek notation on a chosen usul (with flexible tempo), or a taksim in
+**Serbest (Taksim)**, with MusicXML download. `transcribe.js` is a port of the Python app's
+`makam_tuner/transcribe.py` and gives the same results. The page uses the tuner's microphone, Çalgı,
+Eşik, ahenk and makam (changing the ahenk or makam here changes it on the tuner too); Nota settings you
+change are remembered on the device. `nota.html?demo` plays a synthetic ney instead of the microphone.
+
+It reads `"usuller"` and each makam's `"donanim"` from `makam_data.json`, as described in the Python app's README.
+
