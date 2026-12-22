@@ -388,7 +388,25 @@ function refreshScore() { applyScore(getScore()); }
 // ---- microphone (as on the tuner page) and the demo -----------------------------------------------
 const FRAME = 2048;
 let audio = null, analyser = null, frameTimer = null, micOn = false, lastVoiced = 0, lastShown = 0;
-const demo = new URLSearchParams(location.search).has('demo');
+let demo = new URLSearchParams(location.search).has('demo');
+// Opened from the tuner (inside its frame): use the tuner's running microphone and audio
+const embedded = window.parent !== window && new URLSearchParams(location.search).has('embedded');
+function shared() {
+  try { return embedded && window.parent.makamShared ? window.parent.makamShared() : null; } catch (e) { return null; }
+}
+let sharedStream = null, source = null;
+function connectShared(sh) {
+  audio = sh.audioCtx;
+  if (!analyser || analyser.context !== audio) {
+    analyser = audio.createAnalyser();
+    analyser.fftSize = FRAME;
+    analyser.smoothingTimeConstant = 0;
+  }
+  if (source) { try { source.disconnect(); } catch (e) { /* already gone */ } }
+  source = audio.createMediaStreamSource(sh.stream);
+  source.connect(analyser);
+  sharedStream = sh.stream;
+}
 
 async function openStream(deviceId) {
   const constraints = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 };
@@ -402,12 +420,23 @@ async function openStream(deviceId) {
 }
 
 function ensureAudio() {
-  if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+  if (!audio) { const sh = shared(); audio = sh ? sh.audioCtx : new (window.AudioContext || window.webkitAudioContext)(); }
   if (audio.state === 'suspended') audio.resume();
 }
 
 /** Start listening: the microphone (or the demo). Must run from a tap or click. */
 async function startInput() {
+  const sh = shared();
+  if (sh && sh.demo) demo = true;
+  if (sh && sh.stream && !demo) {                    // the tuner's microphone
+    if (sh.stream !== sharedStream) connectShared(sh);
+    if (!micOn) {
+      const buf = new Float32Array(FRAME);
+      frameTimer = setInterval(() => { analyser.getFloatTimeDomainData(buf); analyse(buf, audio.sampleRate); }, 1000 / 45);
+      micOn = true;
+    }
+    return true;
+  }
   ensureAudio();
   if (micOn) return true;
   if (demo) { startDemo(); micOn = true; return true; }
@@ -736,6 +765,27 @@ function liveReadout(r) {
   $('now').innerHTML = `<span class="perde">${esc(r.perde)}</span>${n}${oct}<span class="dev" style="color:${Math.abs(r.koma) <= 0.5 ? 'var(--ok)' : 'var(--dim)'}">${k}</span>`;
 }
 
+// Called by the tuner when the Nota layer is shown or hidden again
+window.notaShown = () => {
+  const l = store.get('makamTunerLang', lang);
+  if (STR[l] && l !== lang) { lang = l; applyLang(); }
+  if (tuner) {                                        // the tuner may have changed the makam, Çalgı, Eşik…
+    const s = store.get(CHANGES, {}) || {};
+    try {
+      if (s.ahenk) tuner.configure({ ahenk: s.ahenk });
+      if (s.selection && s.selection.makam) tuner.configure({ makam: s.selection.makam });
+    } catch (e) { /* no longer valid */ }
+    if (Number.isFinite(s.gate_db)) gateDb = s.gate_db;
+    if (s.instrument === 'ney' || s.instrument === 'strings') setInstrument(s.instrument);
+    if (s.octave_guard === 'normal' || s.octave_guard === 'strict') smoother.strict = s.octave_guard === 'strict';
+    applyConfig(configDict());
+    refreshScore();
+  }
+  const sh = shared();
+  if (sh && (micOn || sh.stream !== sharedStream)) startInput();
+};
+window.notaHidden = () => { stopPractice(); };
+
 // ---- start-up ------------------------------------------------------------------------------
 (async () => {
   applyLang();
@@ -751,6 +801,10 @@ function liveReadout(r) {
   }
   applyConfig(configDict());
   refreshScore();
-  if (demo) $('msg').textContent = T('demoOn');
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (embedded) {
+    document.querySelector('a.back').onclick = e => { e.preventDefault(); window.parent.makamCloseNota(); };
+    if (shared()) startInput();
+  }
+  if (demo || (shared() || {}).demo) $('msg').textContent = T('demoOn');
+  if (!embedded && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

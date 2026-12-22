@@ -262,6 +262,7 @@ async function startMic() {
   if (navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', listMics);
   const buf = new Float32Array(FRAME);
   timer = setInterval(() => {
+    if (notaOpen) return;                          // the Nota page is analysing the same microphone
     analyser.getFloatTimeDomainData(buf);
     analyse(buf, audioCtx.sampleRate);
   }, 1000 / 45);
@@ -275,6 +276,7 @@ function startDemo() {
   const noise = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
   const t0 = performance.now() / 1000;
   timer = setInterval(() => {
+    if (notaOpen) return;
     const t = performance.now() / 1000 - t0;
     const c = tuner.candidates;
     let f = null;
@@ -677,6 +679,53 @@ $('go').onclick = async () => {
   }
 };
 $('demo').onclick = () => { $('start').hidden = true; startDemo(); keepAwake(); };
+
+// ---- Nota page as a layer over the tuner -------------------------------------------------------
+// Opening nota.html as a new page would reload the tuner afterwards and bring back the start screen
+// (browsers only start the microphone after a tap). So Nota opens in a full-screen frame above the
+// tuner: the tuner, its microphone and the Nota score all stay while you switch between them.
+let notaFrame = null, notaOpen = false;
+window.makamShared = () => (audioCtx && (micStream || demo) ? { audioCtx, stream: micStream, demo } : null);
+function openNota() {
+  if (!notaFrame) {
+    notaFrame = document.createElement('iframe');
+    notaFrame.id = 'notaFrame';
+    notaFrame.title = 'Nota';
+    notaFrame.allow = 'microphone; autoplay; screen-wake-lock';
+    notaFrame.src = 'nota.html?embedded';
+    document.body.appendChild(notaFrame);
+  } else {
+    try { notaFrame.contentWindow.notaShown(); } catch (e) { /* still loading */ }
+  }
+  notaFrame.hidden = false;
+  notaOpen = true;
+  document.body.classList.add('nota-open');
+  history.pushState({ nota: true }, '', '#nota');           // the phone's back gesture closes Nota
+}
+function closeNota(fromHistory = false) {
+  if (!notaOpen) return;
+  notaOpen = false;
+  notaFrame.hidden = true;
+  document.body.classList.remove('nota-open');
+  try { notaFrame.contentWindow.notaHidden(); } catch (e) { /* not loaded */ }
+  // Nota may have changed the language, ahenk or makam
+  const l = store.get('makamTunerLang', lang);
+  if (STR[l]) lang = l;
+  const s = store.get(CHANGES, {}) || {};
+  try {
+    if (s.ahenk) tuner.configure({ ahenk: s.ahenk });
+    if (s.selection && s.selection.makam) tuner.configure({ makam: s.selection.makam });
+  } catch (e) { /* no longer valid */ }
+  stabilizer.reset();
+  smoother.reset();
+  applyLang();
+  applyConfig(configDict());
+  if (!fromHistory && location.hash === '#nota') history.back();
+}
+window.makamCloseNota = () => closeNota();
+window.addEventListener('popstate', () => { if (notaOpen && location.hash !== '#nota') closeNota(true); });
+$('notaLink').onclick = e => { e.preventDefault(); openNota(); };
+if (location.hash === '#nota') history.replaceState(null, '', location.pathname + location.search);
 
 // ---- Start-up -------------------------------------------------------------------------------------
 (async () => {
