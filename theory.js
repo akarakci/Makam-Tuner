@@ -143,11 +143,15 @@ export function loadData(raw) {
     const type = m.type ?? 'makam';
     if (type !== 'makam' && type !== 'dizi') throw new Error(`Makam ${m.name}: type must be "makam" or "dizi", got "${type}"`);
     if (m.name === ALL_PERDES) throw new Error(`"${ALL_PERDES}" is built in; please use another name for your makam`);
-    makams.set(m.name, { name: m.name, duzen: dname, perdes, komaPositions: mk, type, nameEn: m.name_en || null, builtin: false });
+    if (m.donanim !== undefined && !Array.isArray(m.donanim)) {
+      throw new Error(`Makam ${m.name}: donanim must be a list such as ["Si-1", "Fa+4"]`);
+    }
+    const donanim = m.donanim ? m.donanim.map(x => parseNota(x, `(donanim of ${m.name})`)) : null;
+    makams.set(m.name, { name: m.name, duzen: dname, perdes, komaPositions: mk, type, nameEn: m.name_en || null, builtin: false, donanim });
   }
   // Built-in pitch set: every perde of the (first) perde düzeni
   makams.set(ALL_PERDES, { name: ALL_PERDES, duzen: firstDuzen, perdes: [...duzenler.get(firstDuzen).values()],
-                           komaPositions: null, type: 'dizi', nameEn: 'All perdes', builtin: true });
+                           komaPositions: null, type: 'dizi', nameEn: 'All perdes', builtin: true, donanim: null });
 
   const cesniler = new Map();
   for (const c of raw.cesniler || []) {
@@ -341,6 +345,7 @@ export class Tuner {
       perdes = res;
     }
     this.notas = new Map(perdes.map(p => [p.name, p.nota || spell(p.koma, this.data.komasPerOctave)]));
+    this.komas = new Map(perdes.map(p => [p.name, p.koma]));   // komas from Rast, for notation
     this.candidates = perdes.map(p => [p.name, this.baseFreq * p.ratio]).sort((a, b) => a[1] - b[1]);
     komas = komas || this.data.komaPositions;
     this.komaIdx = [...komas.keys()].sort((a, b) => a - b);

@@ -24,6 +24,9 @@
          padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   header { background: var(--panel); border-bottom: 1px solid var(--line); }
   .bar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
+  #notaLink { font-size: 14px; color: var(--ink); text-decoration: none; padding: 6px 12px; white-space: nowrap;
+              border: 1px solid var(--line); border-radius: 8px; }
+  #notaLink:hover { border-color: var(--accent); color: var(--accent); }
   .bar h1 { font-size: 17px; margin: 0; font-weight: 600; letter-spacing: .02em; color: var(--accent); flex: 1; }
   .bar .mode { color: var(--dim); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55vw; }
   button { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
@@ -116,6 +119,7 @@
   <div class="bar">
     <h1>Makam Tuner</h1>
     <span class="mode" id="modeLabel"></span>
+    <a id="notaLink" href="nota.html" data-t="notaLink">Nota ♪</a>
     <button class="icon" id="gear" aria-label="settings" aria-expanded="false">⚙︎</button>
   </div>
   <div id="settings" hidden>

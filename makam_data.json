@@ -235,6 +235,7 @@
     {
       "name": "Rast",
       "duzen": "5-limit",
+      "donanim": ["Si-1", "Fa+4"],
       "perdes": [
         "Kaba Irak",
         "Kaba Rast",
@@ -309,6 +310,7 @@
     {
       "name": "Kürdi",
       "duzen": "5-limit",
+      "donanim": ["Si-5"],
       "perdes": [
         "Kaba Rast",
         "Kaba Dügâh",
@@ -340,6 +342,7 @@
     {
       "name": "Uşşak",
       "duzen": "5-limit",
+      "donanim": ["Si-1"],
       "perdes": [
         "Kaba Irak",
         "Kaba Rast",
@@ -388,6 +391,7 @@
     {
       "name": "Hicaz",
       "duzen": "5-limit",
+      "donanim": ["Si-4", "Do+4", "Fa+4"],
       "perdes": [
         "Kaba Irak",
         "Kaba Rast",
@@ -430,6 +434,7 @@
     {
       "name": "Hüseyni",
       "duzen": "5-limit",
+      "donanim": ["Si-1", "Fa+4"],
       "perdes": [
         "Kaba Rast",
         "Kaba Dügâh",
@@ -459,6 +464,7 @@
     {
       "name": "Segâh",
       "duzen": "5-limit",
+      "donanim": ["Si-1"],
       "perdes": [
         "Kaba Rast",
         "Kaba Dügâh",
@@ -491,6 +497,7 @@
     {
       "name": "Saba",
       "duzen": "5-limit",
+      "donanim": ["Si-1", "Re-4"],
       "perdes": [
         "Kaba Rast",
         "Kaba Dügâh",
@@ -514,6 +521,62 @@
         "Tiz Acem",
         "Tiz Gerdâniye"
       ]
+    },
+    {
+      "name": "Sultani Yegâh",
+      "duzen": "5-limit",
+      "donanim": ["Si-4", "Do+4"],
+      "perdes": [
+        "Kaba Nim Hicaz",
+        "Yegâh",
+        "Hüseyni Aşiran",
+        "Acem Aşiran",
+        "Rast",
+        "Nim Zirgüle",
+        "Dügâh",
+        "Kürdi",
+        "Dik Kürdi",
+        "Çârgâh",
+        "Nim Hicaz",
+        "Nevâ",
+        "Nim Hisar",
+        "Hüseyni",
+        "Acem",
+        "Eviç",
+        "Gerdâniye",
+        "Muhayyer",
+        "Sünbüle",
+        "Tiz Çârgâh",
+        "Tiz Nim Hicaz",
+        "Tiz Nevâ",
+        "Tiz Nim Hisar",
+        "Tiz Hüseyni",
+        "Tiz Acem",
+        "Tiz Eviç",
+        "Tiz Gerdâniye"
+      ]
     }
+  ],
+  "usuller": [
+    { "name": "Nim Sofyan",        "beats": 2,  "unit": 4,  "groups": [1, 1]},
+    { "name": "Semai",             "beats": 3,  "unit": 4,  "groups": [1, 1, 1]},
+    { "name": "Sofyan",            "beats": 4,  "unit": 4,  "groups": [2, 1, 1] },
+    { "name": "Türk Aksağı",       "beats": 5,  "unit": 8,  "groups": [2, 2, 1]},
+    { "name": "Yürük Semai",       "beats": 6,  "unit": 8,  "groups": [3, 3]},
+    { "name": "Sengin Semai",      "beats": 6,  "unit": 4,  "groups": [3, 3]},
+    { "name": "Ağır Sengin Semai", "beats": 6,  "unit": 2,  "groups": [3, 3]},
+    { "name": "Devr-i Hindi",      "beats": 7,  "unit": 8,  "groups": [1, 2, 4]},
+    { "name": "Devr-i Turan",      "beats": 7,  "unit": 8,  "groups": [4, 3]},
+    { "name": "Düyek",             "beats": 8,  "unit": 8,  "groups": [1, 2, 1, 4] },
+    { "name": "Müsemmen",          "beats": 8,  "unit": 8,  "groups": [5, 3] },
+    { "name": "Aksak",             "beats": 9,  "unit": 8,  "groups": [2, 2, 2, 3] },
+    { "name": "Ağır Aksak",        "beats": 9,  "unit": 4,  "groups": [2, 2, 2, 3] },
+    { "name": "Evfer",             "beats": 9,  "unit": 8,  "groups": [2, 2, 3, 2] },
+    { "name": "Raks Aksağı",       "beats": 9,  "unit": 8,  "groups": [2, 3, 4] },
+    { "name": "Oynak",             "beats": 9,  "unit": 8,  "groups": [1, 2, 2, 4] },
+    { "name": "Curcuna",           "beats": 10, "unit": 16, "groups": [3, 2, 2, 3]},
+    { "name": "Aksak Semai",       "beats": 10, "unit": 8,  "groups": [3, 2, 2, 3]},
+    { "name": "Ağır Aksak Semai",  "beats": 10, "unit": 4,  "groups": [3, 2, 2, 3]},
+    { "name": "Lenk Fahte",        "beats": 10, "unit": 4,  "groups": [2, 4, 2, 2] }
   ]
 }

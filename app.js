@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id);
 // ---- Text ---------------------------------------------------------------------------------
 const STR = {
   tr: { ahenk: 'Ahenk', diapason: 'Diyapazon (Hz)', makam: 'Makam', tolerance: 'Tolerans (± koma)',
-        gate: 'Eşik (dB)', hold: 'Bekleme (ms)', lang: 'Dil', reset: 'Varsayılanlara dön', guard: 'Oktav koruması', guardNormal: 'Normal', guardStrict: 'Sıkı', instrument: 'Çalgı', instNey: 'Ney', instStrings: 'Telli (keman, ud…)',
+        gate: 'Eşik (dB)', hold: 'Bekleme (ms)', lang: 'Dil', notaLink: 'Nota ♪', reset: 'Varsayılanlara dön', guard: 'Oktav koruması', guardNormal: 'Normal', guardStrict: 'Sıkı', instrument: 'Çalgı', instNey: 'Ney', instStrings: 'Telli (keman, ud…)',
         freq: 'Frekans', target: 'Perde', dev: 'Sapma', cents: 'Cent', level: 'Seviye',
         base: 'Ahenk taban frekansı', flat: 'pes ♭', sharp: 'tiz ♯', koma: 'KOMA', komaUnit: 'koma',
         up: n => `${n} oktav tiz`, down: n => `${n} oktav pes`, demoOn: 'Demo modu (mikrofon kapalı)',
@@ -37,7 +37,7 @@ const STR = {
         },
         letters: { do: 'Do', re: 'Re', mi: 'Mi', fa: 'Fa', sol: 'Sol', la: 'La', si: 'Si' } },
   en: { ahenk: 'Ahenk', diapason: 'Diapason (Hz)', makam: 'Makam', tolerance: 'Tolerance (± koma)',
-        gate: 'Threshold (dB)', hold: 'Hold (ms)', lang: 'Language', reset: 'Reset to defaults', guard: 'Octave guard', guardNormal: 'Normal', guardStrict: 'Strict', instrument: 'Instrument', instNey: 'Ney', instStrings: 'Strings (violin, oud…)',
+        gate: 'Threshold (dB)', hold: 'Hold (ms)', lang: 'Language', notaLink: 'Notation ♪', reset: 'Reset to defaults', guard: 'Octave guard', guardNormal: 'Normal', guardStrict: 'Strict', instrument: 'Instrument', instNey: 'Ney', instStrings: 'Strings (violin, oud…)',
         freq: 'Frequency', target: 'Target', dev: 'Deviation', cents: 'Cents', level: 'Level',
         base: 'Ahenk base frequency', flat: 'flat ♭', sharp: 'sharp ♯', koma: 'KOMA', komaUnit: 'koma',
         up: n => `${n} octave${n > 1 ? 's' : ''} up`, down: n => `${n} octave${n > 1 ? 's' : ''} down`,

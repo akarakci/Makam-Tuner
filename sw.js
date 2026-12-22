@@ -1,7 +1,8 @@
 // Offline support. Network first, so edits pushed to GitHub (e.g. makam_data.json)
 // show up on the next visit; the cached copy is used only when offline.
-const CACHE = 'makam-tuner-v2';
+const CACHE = 'makam-tuner-v3';
 const FILES = ['./', 'index.html', 'app.js', 'theory.js', 'pitch.js', 'makam_data.json',
+               'nota.html', 'nota.js', 'transcribe.js', 'glyphs.js',
                'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
