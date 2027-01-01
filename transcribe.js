@@ -74,6 +74,10 @@ export function loadUsuller(rawData) {
 export class Note {
   constructor(start, end, perde, koma, nota, devs = []) {
     Object.assign(this, { start, end, perde, koma, nota, devs: [...devs] });
+    this.id = null;          // stable number once the note has ended (for editing)
+    this.dur = null;         // edited written length, as a fraction of a whole note (null = automatic)
+    this.deleted = false;    // removed by an edit
+    this.edited = false;     // perde changed by an edit
   }
   get dev() { return this.devs.length ? median(this.devs) : 0; }
 }
@@ -90,11 +94,11 @@ export class Segmenter {
     this.reset();
   }
   reset() {
-    this.notes = []; this.cur = null; this.curKey = null; this.last = 0;
+    this.notes = []; this.nextId = 0; this.cur = null; this.curKey = null; this.last = 0;
     this.cand = null; this.peak = -120; this.dip = null;
   }
   _close(end) {
-    if (this.cur) { this.cur.end = Math.max(end, this.cur.start + FRAME_DT); this.notes.push(this.cur); }
+    if (this.cur) { this.cur.end = Math.max(end, this.cur.start + FRAME_DT); this.cur.id = this.nextId++; this.notes.push(this.cur); }
     this.cur = this.curKey = null; this.dip = null;
   }
   _open(key, start, devs, koma, nota, level) {
@@ -165,27 +169,34 @@ export function noteValues(quantum) {
 }
 
 /** Snap notes to a fixed grid. Returns [on, off, note] in quanta from t0, without overlaps. */
-export function quantize(notes, t0, secPerQ, latency = 0, minFrac = 0.5, fillGap = 1) {
+export function quantize(notes, t0, secPerQ, latency = 0, minFrac = 0.5, fillGap = 1, quantum = 16) {
   const events = [];
   for (const n of notes) {
     const s = (n.start - latency - t0) / secPerQ, e = (n.end - latency - t0) / secPerQ;
     if (e <= 0.5 || e - s < minFrac) continue;                 // before the downbeat, or an ornament
     const on = Math.max(0, pyRound(s));
-    events.push([on, Math.max(on + 1, pyRound(e)), n]);
+    const off = n.dur ? on + Math.max(1, pyRound(n.dur * quantum)) : Math.max(on + 1, pyRound(e));   // edited length
+    events.push([on, off, n]);
   }
   return resolve(events, fillGap);
 }
 
+// A note whose length was edited keeps it: when it reaches past the next note, everything after
+// it moves later by the difference.
 function resolve(events, fillGap) {
   const out = [];
-  for (const ev of [...events].sort((a, b) => a[0] - b[0])) {
+  let shift = 0;
+  for (const e0 of [...events].sort((a, b) => a[0] - b[0])) {
+    const ev = [e0[0] + shift, e0[1] + shift, e0[2]];
+    const prev = out[out.length - 1];
+    if (prev && prev[2].dur && ev[0] < prev[1]) { const d = prev[1] - ev[0]; ev[0] += d; ev[1] += d; shift += d; }
     const last = out[out.length - 1];
     if (last && ev[0] <= last[0]) {                            // two notes on one grid point
       if (ev[1] - ev[0] > last[1] - last[0]) out[out.length - 1] = ev;
       continue;
     }
     if (last && ev[0] < last[1]) last[1] = ev[0];
-    if (last && ev[0] - last[1] > 0 && ev[0] - last[1] <= fillGap) last[1] = ev[0];   // breath between legato notes
+    if (last && ev[0] - last[1] > 0 && ev[0] - last[1] <= fillGap && !last[2].dur) last[1] = ev[0];   // breath (not after an edited length)
     out.push(ev);
   }
   return out;
@@ -350,14 +361,15 @@ export function trackTempo(onsets, t0, spq, penalty, follow = 0.5, tracker = nul
 }
 
 /** Like quantize(), on a grid that follows the player's tempo. Returns [events, TempoMap]. */
-export function quantizeFlex(notes, t0, spq, penalty, latency = 0, minFrac = 0.5, fillGap = 1, follow = 0.5, tracker = null) {
+export function quantizeFlex(notes, t0, spq, penalty, latency = 0, minFrac = 0.5, fillGap = 1, follow = 0.5, tracker = null, quantum = 16) {
   notes = [...notes].sort((a, b) => a.start - b.start).filter(n => (n.end - n.start) / spq >= minFrac);
   const [grid, tm] = trackTempo(notes.map(n => n.start - latency), t0, spq, penalty, follow, tracker);
   const events = [];
   notes.forEach((n, i) => {
     const on = grid[i];
     if (on === null) return;
-    events.push([on, Math.max(on + 1, pyRound(tm.at(n.end - latency))), n]);
+    const off = n.dur ? on + Math.max(1, pyRound(n.dur * quantum)) : Math.max(on + 1, pyRound(tm.at(n.end - latency)));
+    events.push([on, off, n]);
   });
   return [resolve(events, fillGap), tm];
 }
@@ -434,7 +446,8 @@ export function layout(events, usul, quantum, liveUntil = null) {
     pieces.forEach(([mi, el], i) => {
       if (note) {
         Object.assign(el, staffPitch(note.koma, note.nota), {
-          perde: note.perde, dev: round2(note.dev), tie_start: i < pieces.length - 1, tie_stop: i > 0, live: !!note.live,
+          perde: note.perde, dev: round2(note.dev), nid: note.id, dur_set: !!note.dur, edited: note.edited,
+          tie_start: i < pieces.length - 1, tie_stop: i > 0, live: !!note.live,
         });
       }
       measures[mi].push(el);
@@ -501,15 +514,15 @@ export function freeLayout(notes, ref = null, breath = 0.25, quantum = 16, final
   let cur = [], pos = 0, cont = false;
   const close = bar => { measures.push(cur); info.push({ bar, cont }); cont = bar === 'none'; cur = []; pos = 0; };
   notes.forEach((n, i) => {
-    const r = lens[i] / ref;
+    const r = lens[i] / ref, want = n.dur ? n.dur * 8 : r;          // an edited length, in eighths
     let val = allowed[0];
-    for (const v of allowed) if (Math.abs(Math.log2(r / v[0])) < Math.abs(Math.log2(r / val[0]))) val = v;
+    for (const v of allowed) if (Math.abs(Math.log2(want / v[0])) < Math.abs(Math.log2(want / val[0]))) val = v;
     const length = pyRound(val[0] * per8);
     if (cur.length && (pos + length > chunkQ || cur.length >= maxNotes)) close('none');
     const el = { kind: 'note', pos, len: length, type: val[1], dots: val[2], ...staffPitch(n.koma, n.nota),
       perde: n.perde, dev: round2(n.dev), tie_start: false, tie_stop: false, live: !!n.live,
-      secs: Math.round(lens[i] * 1000) / 1000 };
-    if (r > FERMATA_EIGHTHS) el.fermata = true;
+      secs: Math.round(lens[i] * 1000) / 1000, nid: n.id, dur_set: !!n.dur, edited: n.edited };
+    if (r > FERMATA_EIGHTHS && !n.dur) el.fermata = true;
     cur.push(el); pos += length;
     if (breaks[i]) {
       const last = i === notes.length - 1;
@@ -523,6 +536,7 @@ export function freeLayout(notes, ref = null, breath = 0.25, quantum = 16, final
 }
 
 // ---- the live transcriber -------------------------------------------------------------------------
+export const EDIT_DURS = [1 / 32, 1 / 16, 3 / 32, 1 / 8, 3 / 16, 1 / 4, 3 / 8, 1 / 2, 3 / 4, 1, 3 / 2];
 export const NOTA_DEFAULTS = {
   usul: 'Sofyan', tempo: 80, quantum: 16, min_note_ms: 70, gap_ms: 60, split_db: 9, latency_ms: 35,
   offset_ms: 0, countin: 1, fill_gaps: true, donanim: 'auto', ref_ms: 0, breath_ms: 250, flex: true, follow: 0.5,
@@ -535,7 +549,7 @@ export class Transcriber {
     if (!this.usuller.has(this.settings.usul)) this.settings.usul = this.usulOrder[1] || FREE;
     this.seg = new Segmenter();
     this.tracker = new GridTracker();
-    this.recording = false; this.t0 = null;
+    this.recording = false; this.t0 = null; this.undoStack = [];
     this._applySeg();
   }
   setUsuller(usuller) {
@@ -574,12 +588,31 @@ export class Transcriber {
   measureSeconds() { return this.usul.beats * 60 / this.settings.tempo; }
   start(now) {
     this.seg.reset();
+    this.undoStack = [];
     this.t0 = now + (this.free ? 0 : this.settings.countin) * this.measureSeconds();
     this.recording = true;
     return this.t0;
   }
   stop() { this.seg.finish(); this.recording = false; }
-  clear() { this.seg.reset(); this.recording = false; this.t0 = null; }
+  clear() { this.seg.reset(); this.recording = false; this.t0 = null; this.undoStack = []; }
+  /** Change one recorded note: { perde: "Nevâ" } or { dur: 0.125 } (null = automatic) or { delete: true }. */
+  edit(tuner, id, kw) {
+    if (this.recording) throw new Error('Stop recording before editing');
+    const note = this.seg.notes.find(n => n.id === id);
+    if (!note) throw new Error(`No note ${id}`);
+    const before = { perde: note.perde, koma: note.koma, nota: note.nota, devs: note.devs, dur: note.dur, deleted: note.deleted, edited: note.edited };
+    if (kw.perde !== undefined && kw.perde !== null) {
+      if (!tuner.komas.has(kw.perde)) throw new Error(`Perde "${kw.perde}" is not in the current makam`);
+      Object.assign(note, { perde: kw.perde, koma: tuner.komas.get(kw.perde), nota: tuner.notas.get(kw.perde), devs: [], edited: true });
+    }
+    if ('dur' in kw) {
+      if (kw.dur !== null && !EDIT_DURS.some(x => Math.abs(kw.dur - x) < 1e-9)) throw new Error(`Length ${kw.dur} is not a note value`);
+      note.dur = kw.dur === null ? null : +kw.dur;
+    }
+    if (kw.delete) note.deleted = true;
+    this.undoStack.push([note, before]);
+  }
+  undo() { if (this.undoStack.length) { const [note, before] = this.undoStack.pop(); Object.assign(note, before); } }
   feed(t, freq, level, tuner) {
     if (!this.recording) return;
     let reading = null;
@@ -593,7 +626,7 @@ export class Transcriber {
   }
   score(tuner, now) {
     const s = this.settings, usul = this.usul, q = this.quantum();
-    const notes = [...this.seg.notes];
+    const notes = this.seg.notes.filter(n => !n.deleted);
     const live = this.recording ? this.seg.liveNote(now) : null;
     if (live) { live.live = true; notes.push(live); }
     let measures = [], mlen = usul.beats * (q / usul.unit), info = null, ref = null, nowQ = null, tempoInfo = null;
@@ -605,9 +638,9 @@ export class Transcriber {
       let events, tm;
       if (s.flex) {
         if (s.countin === 0 && notes.length) t0 = notes[0].start - lat + s.offset_ms / 1000;   // first note = downbeat
-        [events, tm] = quantizeFlex(notes, t0, this.secPerQ(), metricPenalty(usul, q), lat, 0.5, fill, s.follow, this.tracker);
+        [events, tm] = quantizeFlex(notes, t0, this.secPerQ(), metricPenalty(usul, q), lat, 0.5, fill, s.follow, this.tracker, q);
       } else {
-        events = quantize(notes, t0, this.secPerQ(), lat, 0.5, fill);
+        events = quantize(notes, t0, this.secPerQ(), lat, 0.5, fill, q);
         tm = new TempoMap(t0, this.secPerQ());
       }
       let until = null;
@@ -629,6 +662,7 @@ export class Transcriber {
       bars: info ? info.map(i => i.bar) : null, cont: info ? info.map(i => i.cont) : null,
       ref_ms: ref ? pyRound(ref * 1000) : null, notes_heard: notes.length,
       title: tuner.makam || (tuner.cesni ? `${tuner.cesni} (${tuner.cesniPerde})` : ''), ahenk: tuner.ahenk,
+      perdes: tuner.candidates.map(c => c[0]), can_undo: this.undoStack.length > 0,
     };
   }
 }
