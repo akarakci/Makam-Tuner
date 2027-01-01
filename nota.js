@@ -9,7 +9,7 @@ import { G } from './glyphs.js';
 
 const $ = id => document.getElementById(id);
 const STR = {
-  tr: { tuner: '← Akort', practiceOff: '▶ Metronom', practiceOn: '■ Metronom', freeName: 'Serbest (Taksim)', resetNota: 'Nota ayarlarını sıfırla', micDenied: 'Mikrofon izni verilmedi. Tarayıcı ayarlarından bu siteye mikrofon izni verin.', micNone: 'Mikrofon bulunamadı.', dataErr: 'makam_data.json okunamadı: ', demoOn: 'Deneme modu: sentetik ses', rec: '● Kaydet', stop: '■ Durdur', clear: 'Temizle', export: 'MusicXML indir',
+  tr: { tuner: '← Akort', del: 'Sil', undo: '↶ Geri al', autoLen: 'Oto', editAuto: 'süre otomatik', editSet: 'süre elle', pdf: 'PDF', practiceOff: '▶ Metronom', practiceOn: '■ Metronom', freeName: 'Serbest (Taksim)', resetNota: 'Nota ayarlarını sıfırla', micDenied: 'Mikrofon izni verilmedi. Tarayıcı ayarlarından bu siteye mikrofon izni verin.', micNone: 'Mikrofon bulunamadı.', dataErr: 'makam_data.json okunamadı: ', demoOn: 'Deneme modu: sentetik ses', rec: '● Kaydet', stop: '■ Durdur', clear: 'Temizle', export: 'MusicXML indir',
         ahenk: 'Ahenk', makam: 'Makam', usul: 'Usul', tempo: 'Tempo', tap: 'Vur', quantum: 'En kısa nota',
         countin: 'Giriş ölçüsü', metro: 'Metronom', names: 'Perde adları', donanim: 'Donanım',
         donAuto: 'Makamdan', donNone: 'Yok', minNote: 'En kısa perde (ms)', gap: 'Sessizlik (ms)',
@@ -17,13 +17,13 @@ const STR = {
         fill: 'Nefes boşluklarını doldur', lang: 'Dil', diziler: 'Diziler', makamlar: 'Makamlar',
         cesniMode: 'Çeşni: ', none: '— yok —', countdown: 'Giriş', notes: 'nota',
         empty: 'Usulü ve tempoyu seçin, <b>Kaydet</b>\'e basın ve metronomun giriş ölçüsünden sonra çalmaya başlayın.<br>Çaldığınız perdeler, seçili makama göre Arel-Ezgi-Uzdilek nazariyatıyla yazılır.',
-        hint: '<kbd>Boşluk</kbd> kaydı başlatır/durdurur, <kbd>T</kbd> tempo vurur, <kbd>M</kbd> metronomu kayıt olmadan çalar/durdurur. Kayıttan sonra tempo, usul, en kısa nota ve ızgara kaydırma değişirse nota yeniden yazılır. Metronomu kulaklıkla dinleyin; hoparlörden gelen tık mikrofona karışabilir. Rast her ahenkte Sol (G4) olarak yazılır. <b>Esnek tempo</b> açıkken metronom yalnızca giriş ölçüsünü çalar; sonra nota sizin hızlanıp yavaşlamanızı izler. Taksim için usul menüsünden <b>Serbest (taksim)</b>\'i seçin; kayıttan sonra <b>Referans</b> değiştirilerek nota değerleri hızlandırılıp yavaşlatılabilir.',
+        hint: '<kbd>Boşluk</kbd> kaydı başlatır/durdurur, <kbd>T</kbd> tempo vurur, <kbd>M</kbd> metronomu kayıt olmadan çalar/durdurur. Kayıttan sonra tempo, usul, en kısa nota ve ızgara kaydırma değişirse nota yeniden yazılır. Kayıttan sonra bir notaya dokunarak perdesini, süresini değiştirebilir ya da silebilirsiniz (klavyede ↑ ↓ perde, ← → nota seçer, 1–8 süre, 0 otomatik süre, Sil, Ctrl/Cmd+Z geri al); düzeltmeler MusicXML ve PDF\'e de geçer. Metronomu kulaklıkla dinleyin; hoparlörden gelen tık mikrofona karışabilir. Rast her ahenkte Sol (G4) olarak yazılır. <b>Esnek tempo</b> açıkken metronom yalnızca giriş ölçüsünü çalar; sonra nota sizin hızlanıp yavaşlamanızı izler. Taksim için usul menüsünden <b>Serbest (taksim)</b>\'i seçin; kayıttan sonra <b>Referans</b> değiştirilerek nota değerleri hızlandırılıp yavaşlatılabilir.',
         letters: { do: 'Do', re: 'Re', mi: 'Mi', fa: 'Fa', sol: 'Sol', la: 'La', si: 'Si' },
         micErr: 'Mikrofon hatası',
         ref: 'Referans ♪ (ms)', breath: 'Nefes arası (ms)', auto: 'otomatik',
         flex: 'Esnek tempo', follow: 'Tempo takibi (0–1)',
         emptyFree: '<b>Serbest (Taksim)</b>: metronom ve usul yok. <b>Kaydet</b>\'e basın ve çalın.<br>En sık çaldığınız nota uzunluğu sekizlik (♪) olarak yazılır; nefesler cümleleri ayırır (virgül ve kesik çizgi), çok uzun tutulan perdelere durak (𝄐) konur.' },
-  en: { tuner: '← Tuner', practiceOff: '▶ Metronome', practiceOn: '■ Metronome', freeName: 'Serbest (Taksim)', resetNota: 'Reset Nota settings', micDenied: 'Microphone permission was denied. Allow the microphone for this site in the browser settings.', micNone: 'No microphone found.', dataErr: 'Could not read makam_data.json: ', demoOn: 'Demo mode: synthetic sound', rec: '● Record', stop: '■ Stop', clear: 'Clear', export: 'Download MusicXML',
+  en: { tuner: '← Tuner', del: 'Delete', undo: '↶ Undo', autoLen: 'Auto', editAuto: 'automatic length', editSet: 'length set', pdf: 'PDF', practiceOff: '▶ Metronome', practiceOn: '■ Metronome', freeName: 'Serbest (Taksim)', resetNota: 'Reset Nota settings', micDenied: 'Microphone permission was denied. Allow the microphone for this site in the browser settings.', micNone: 'No microphone found.', dataErr: 'Could not read makam_data.json: ', demoOn: 'Demo mode: synthetic sound', rec: '● Record', stop: '■ Stop', clear: 'Clear', export: 'Download MusicXML',
         ahenk: 'Ahenk', makam: 'Makam', usul: 'Usul', tempo: 'Tempo', tap: 'Tap', quantum: 'Shortest note',
         countin: 'Count-in bars', metro: 'Metronome', names: 'Perde names', donanim: 'Key signature',
         donAuto: 'From makam', donNone: 'None', minNote: 'Shortest perde (ms)', gap: 'Silence (ms)',
@@ -31,7 +31,7 @@ const STR = {
         fill: 'Fill breath gaps', lang: 'Language', diziler: 'Scales', makamlar: 'Makams',
         cesniMode: 'Çeşni: ', none: '— none —', countdown: 'Count-in', notes: 'notes',
         empty: 'Choose the usul and tempo, press <b>Record</b>, and start playing after the metronome\'s count-in bar.<br>The perdes you play are written in Arel-Ezgi-Uzdilek notation for the chosen makam.',
-        hint: '<kbd>Space</kbd> starts/stops recording, <kbd>T</kbd> taps the tempo, <kbd>M</kbd> starts/stops the metronome without recording. After recording, changing the tempo, usul, shortest note or grid shift rewrites the score. Use headphones for the metronome; clicks from a speaker can leak into the microphone. Rast is written as Sol (G4) in every ahenk. With <b>Flexible tempo</b> on, the metronome plays only the count-in; after that the score follows you as you speed up and slow down. For a taksim, choose <b>Serbest (taksim)</b> in the usul menu; after recording, change the <b>Reference</b> to write the notes with longer or shorter values.',
+        hint: '<kbd>Space</kbd> starts/stops recording, <kbd>T</kbd> taps the tempo, <kbd>M</kbd> starts/stops the metronome without recording. After recording, changing the tempo, usul, shortest note or grid shift rewrites the score. After recording, tap a note to change its perde or length, or delete it (keys: ↑ ↓ perde, ← → next/previous note, 1–8 length, 0 automatic length, Delete, Ctrl/Cmd+Z undo); edits go into the MusicXML and PDF too. Use headphones for the metronome; clicks from a speaker can leak into the microphone. Rast is written as Sol (G4) in every ahenk. With <b>Flexible tempo</b> on, the metronome plays only the count-in; after that the score follows you as you speed up and slow down. For a taksim, choose <b>Serbest (taksim)</b> in the usul menu; after recording, change the <b>Reference</b> to write the notes with longer or shorter values.',
         letters: { do: 'C', re: 'D', mi: 'E', fa: 'F', sol: 'G', la: 'A', si: 'B' },
         micErr: 'Microphone error',
         ref: 'Reference ♪ (ms)', breath: 'Breath gap (ms)', auto: 'auto',
@@ -79,7 +79,9 @@ const STEPS = 'CDEFGAB';
 const diat = (step, oct) => oct * 7 + STEPS.indexOf(step);       // B4 = 34 (middle line)
 const KEY_POS = { flat: { B: 34, E: 37, A: 33, D: 36, G: 32, C: 35, F: 31 },
                   sharp: { F: 38, C: 35, G: 39, D: 36, A: 33, E: 37, B: 34 } };
-const SYS_TOP = 5 * S, SYS_H = 14 * S;
+const SYS_TOP = 5 * S;
+const sysH = () => (showNames ? 17 : 14) * S;     // perde names need room below the staff
+let printWidth = null;                           // set while drawing the score for printing
 const LEVELS = { eighth: 1, '16th': 2, '32nd': 3 };
 const REST_GLYPH = { whole: 'restWhole', half: 'restHalf', quarter: 'restQuarter', eighth: 'rest8th',
                      '16th': 'rest16th', '32nd': 'rest32nd' };
@@ -104,7 +106,7 @@ function render() {
   $('empty').innerHTML = sc && sc.free ? T('emptyFree') : T('empty');
   if (!hasNotes) { svg.innerHTML = ''; svg.setAttribute('height', 0); return; }
 
-  const CW = svg.clientWidth || 1000;
+  const CW = printWidth || svg.clientWidth || 1000;
   const W = Math.max(CW, 640);       // phones: draw at 640 px and scale down to fit
   const qq = sc.quantum / 4;                 // quanta per quarter
   const mlen = sc.measure_len;
@@ -131,7 +133,7 @@ function render() {
   let out = '';
   const heads = [];          // for ties: {mi, idx, x, y, sys, up}
   systems.forEach((sysM, si) => {
-    const top = SYS_TOP + si * SYS_H;
+    const top = SYS_TOP + si * sysH();
     const y = d => top + (38 - d) * S / 2;
     const first = si === 0;
     const last = si === systems.length - 1;
@@ -170,7 +172,7 @@ function render() {
       });
       // noteheads, accidentals, ledgers, dots, rests
       placed.forEach(p => {
-        const el = p.el, color = el.live ? live : ink;
+        const el = p.el, color = el.live ? live : (el.nid !== undefined && el.nid !== null && el.nid === selNid) ? SEL : ink;
         if (el.kind === 'rest') {
           if (el.measure_rest) {
             const mx = x + (mWidths[mi] * stretch) / 2 - 0.6 * S;
@@ -194,7 +196,9 @@ function render() {
         for (let l = 28; l >= d; l -= 2) out += `<line x1="${hx - 0.4 * S}" x2="${hx + headW + 0.4 * S}" y1="${y(l)}" y2="${y(l)}" stroke="${ink}" stroke-width="1.2"/>`;
         for (let l = 40; l <= d; l += 2) out += `<line x1="${hx - 0.4 * S}" x2="${hx + headW + 0.4 * S}" y1="${y(l)}" y2="${y(l)}" stroke="${ink}" stroke-width="1.2"/>`;
         const tip = `${el.perde}${el.dev ? ` (${el.dev > 0 ? '+' : ''}${el.dev} koma)` : ''}${el.secs ? ` · ${el.secs} s` : ''}`;
-        out += `<g><title>${esc(tip)}</title>${glyph(headName, hx, y(d), color)}</g>`;
+        const hit = el.nid !== undefined && el.nid !== null && !recording
+          ? ` class="nh" data-nid="${el.nid}"><rect x="${hx - 5}" y="${y(d) - 9}" width="${headW + 10}" height="18" fill="transparent"/` : '';
+        out += `<g${hit}><title>${esc(tip)}</title>${glyph(headName, hx, y(d), color)}</g>`;
         if (el.dots) out += glyph('augmentationDot', hx + headW + 0.35 * S, y(d % 2 === 0 ? d + 1 : d), color);
         if (el.fermata) out += glyph('fermataAbove', hx + headW / 2 - G.fermataAbove.w * K / 2, Math.min(y(38) - 1.0 * S, y(d) - 4.4 * S), color);
         if (el.breath) out += glyph('breathMarkComma', p.x + p.w - 0.9 * S, y(38) - 0.6 * S, color);
@@ -307,7 +311,9 @@ function render() {
     }
   });
 
-  const height = SYS_TOP + systems.length * SYS_H;
+  const height = SYS_TOP + systems.length * sysH();
+  svg.dataset.systems = systems.length;
+  svg.dataset.w = W;
   svg.setAttribute('viewBox', `0 0 ${W} ${height}`);
   svg.setAttribute('height', Math.round(height * CW / W));
   svg.innerHTML = out;
@@ -554,11 +560,14 @@ function applyScore(j) {
   $('rec').textContent = recording ? T('stop') : T('rec');
   $('rec').classList.toggle('on', recording);
   $('xml').disabled = !j.measures.length || recording;
+  $('pdf').disabled = $('xml').disabled;
   $('clear').disabled = recording;
   if (practice && (j.free || recording)) stopPractice();
   updatePracticeBtn();
   buildBeats();
+  if (recording) selNid = null;
   render();
+  updateEditBar();
 }
 
 function applyConfig(c) {
@@ -659,8 +668,111 @@ function updatePracticeBtn() {
 }
 $('metroBtn').onclick = () => (practice ? stopPractice() : startPractice());
 
+// ---- editing the score after recording ---------------------------------------------------------
+// Tap or click a note: change its perde or written length, or delete it. Edits belong to the played
+// note, so they stay when the tempo, usul or shortest note is changed afterwards.
+const SEL = '#2f6fd1';
+let selNid = null;
+const DUR_OPTS = [[1 / 32, '32nd', 0], [1 / 16, '16th', 0], [3 / 32, '16th', 1], [1 / 8, 'eighth', 0], [3 / 16, 'eighth', 1],
+  [1 / 4, 'quarter', 0], [3 / 8, 'quarter', 1], [1 / 2, 'half', 0], [3 / 4, 'half', 1], [1, 'whole', 0]];
+const KEY_DURS = { 1: 1 / 16, 2: 1 / 8, 3: 3 / 16, 4: 1 / 4, 5: 3 / 8, 6: 1 / 2, 7: 3 / 4, 8: 1 };
+const durOk = d => score && Math.abs(d * score.quantum - Math.round(d * score.quantum)) < 1e-9;
+function sendEdit(kw) {
+  try { tr.edit(tuner, selNid, kw); $('msg').textContent = ''; } catch (e) { $('msg').textContent = e.message; }
+  applyScore(getScore());
+}
+function sendUndo() { tr.undo(); applyScore(getScore()); }
+function noteIcon(type, dots) {
+  const head = type === 'whole' ? 'noteheadWhole' : type === 'half' ? 'noteheadHalf' : 'noteheadBlack';
+  const hw = G[head].w * K, x = 3, yy = 31;
+  let s = glyph(head, x, yy, 'currentColor');
+  if (type !== 'whole') {
+    const sx = x + hw - 0.6;
+    s += `<line x1="${sx}" x2="${sx}" y1="${yy - 2}" y2="${yy - 29}" stroke="currentColor" stroke-width="1.3"/>`;
+    const fl = { eighth: 'flag8thUp', '16th': 'flag16thUp', '32nd': 'flag32ndUp' }[type];
+    if (fl) s += glyph(fl, sx - 0.6, yy - 29, 'currentColor');
+  }
+  if (dots) s += glyph('augmentationDot', x + hw + 3, yy - 3, 'currentColor');
+  return `<svg viewBox="0 0 26 38" width="19" height="28" aria-hidden="true">${s}</svg>`;
+}
+function noteOrder() {
+  const ids = [];
+  if (score) for (const m of score.measures) for (const e of m) if (e.kind === 'note' && e.nid !== undefined && e.nid !== null && !ids.includes(e.nid)) ids.push(e.nid);
+  return ids;
+}
+function selected() {                         // [first piece, total length as a fraction of a whole note]
+  if (!score || selNid === null) return [null, 0];
+  let first = null, len = 0;
+  for (const m of score.measures) for (const e of m) if (e.kind === 'note' && e.nid === selNid) { first = first || e; len += e.len; }
+  return [first, len / score.quantum];
+}
+function select(nid) {
+  selNid = recording ? null : nid;
+  render();
+  updateEditBar();
+}
+function updateEditBar() {
+  const [el, frac] = selected();
+  const bar = $('editBar');
+  if (!el || recording) {
+    if (selNid !== null && !el) selNid = null;
+    bar.hidden = true; document.body.classList.remove('editing');
+    return;
+  }
+  bar.hidden = false; document.body.classList.add('editing');
+  $('editLbl').textContent = el.perde;
+  $('editLbl').title = el.dur_set ? T('editSet') : T('editAuto');
+  const perdes = score.perdes.includes(el.perde) ? score.perdes : [el.perde, ...score.perdes];
+  $('ePerde').innerHTML = perdes.map(p => `<option ${p === el.perde ? 'selected' : ''}>${esc(p)}</option>`).join('');
+  const i = score.perdes.indexOf(el.perde);
+  $('eDown').disabled = i <= 0;
+  $('eUp').disabled = i < 0 || i >= score.perdes.length - 1;
+  $('eDurs').innerHTML = DUR_OPTS.filter(([d]) => durOk(d)).map(([d, type, dots]) => {
+    const key = Object.keys(KEY_DURS).find(k => KEY_DURS[k] === d);
+    return `<button type="button" data-dur="${d}" class="${el.dur_set && Math.abs(frac - d) < 1e-9 ? 'on' : ''}" title="${key || ''}">${noteIcon(type, dots)}</button>`;
+  }).join('') + `<button type="button" data-dur="auto" class="auto ${el.dur_set ? '' : 'on'}" title="0">${T('autoLen')}</button>`;
+  const ids = noteOrder(), k = ids.indexOf(selNid);
+  $('ePrev').disabled = k <= 0;
+  $('eNext').disabled = k < 0 || k >= ids.length - 1;
+  $('eUndo').disabled = !score.can_undo;
+}
+function stepNote(dir) {
+  const ids = noteOrder(), k = ids.indexOf(selNid);
+  if (k >= 0 && ids[k + dir] !== undefined) select(ids[k + dir]);
+}
+function stepPerde(dir) {
+  const [el] = selected();
+  if (!el) return;
+  const i = score.perdes.indexOf(el.perde), p = score.perdes[i + dir];
+  if (i >= 0 && p) sendEdit({ perde: p });
+}
+async function deleteSelected() {
+  const ids = noteOrder(), k = ids.indexOf(selNid);
+  const next = ids[k + 1] !== undefined ? ids[k + 1] : ids[k - 1] !== undefined ? ids[k - 1] : null;
+  await sendEdit({ delete: true });
+  select(next);
+}
+$('score').addEventListener('click', e => {
+  if (recording) return;
+  const g = e.target.closest('[data-nid]');
+  select(g ? +g.dataset.nid : null);
+});
+$('ePerde').onchange = e => sendEdit({ perde: e.target.value });
+$('eUp').onclick = () => stepPerde(1);
+$('eDown').onclick = () => stepPerde(-1);
+$('ePrev').onclick = () => stepNote(-1);
+$('eNext').onclick = () => stepNote(1);
+$('eDurs').onclick = e => {
+  const b = e.target.closest('[data-dur]');
+  if (b) sendEdit({ dur: b.dataset.dur === 'auto' ? null : +b.dataset.dur });
+};
+$('eDel').onclick = deleteSelected;
+$('eUndo').onclick = () => sendUndo();
+$('eClose').onclick = () => select(null);
+
 async function startRec() {
   stopPractice();
+  selNid = null;
   if (!(await startInput())) return;
   $('msg').textContent = demo ? T('demoOn') : '';
   tr.start(now());
@@ -694,6 +806,30 @@ $('xml').onclick = () => {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 };
+
+// ---- PDF: print only the score, one line of music never split across two pages ----------------
+const PRINT_W = 760;          // logical width of a printed line (A4 portrait)
+function printScore() {
+  if (!score || !score.measures.length || recording) return;
+  const keepSel = selNid;
+  selNid = null;
+  printWidth = PRINT_W;
+  render();                                       // redraw at a fixed width, the same on every screen
+  const svg = $('score'), n = +svg.dataset.systems, W = +svg.dataset.w, LH = sysH(), body = svg.innerHTML;
+  const lines = Array.from({ length: n }, (_, si) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${si * LH} ${W} ${LH}">${body}</svg>`).join('');
+  $('printArea').innerHTML = `<div class="ptitle">${esc($('title').textContent)}</div>` +
+    `<div class="psub">${esc($('subtitle').textContent)}</div>${lines}`;
+  printWidth = null;
+  selNid = keepSel;
+  render();
+  const oldTitle = document.title;                // the PDF's suggested file name
+  document.title = [score.title, score.usul.name].filter(Boolean).join(' - ') || 'Nota';
+  const restore = () => { document.title = oldTitle; window.removeEventListener('afterprint', restore); };
+  window.addEventListener('afterprint', restore);
+  window.print();
+}
+$('pdf').onclick = printScore;
 
 // ---- controls -----------------------------------------------------------------------
 $('ahenk').onchange = e => configureTuner({ ahenk: e.target.value });
@@ -740,6 +876,15 @@ function tap() {
 $('tap').onclick = tap;
 document.addEventListener('keydown', e => {
   if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z') && score && score.can_undo && !recording) { e.preventDefault(); sendUndo(); return; }
+  if (selNid !== null && !recording) {
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); stepPerde(e.key === 'ArrowUp' ? 1 : -1); return; }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); stepNote(e.key === 'ArrowRight' ? 1 : -1); return; }
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelected(); return; }
+    if (e.key === 'Escape') { select(null); return; }
+    if (e.key === '0') { sendEdit({ dur: null }); return; }
+    if (KEY_DURS[e.key] && durOk(KEY_DURS[e.key])) { sendEdit({ dur: KEY_DURS[e.key] }); return; }
+  }
   if (e.code === 'Space') { e.preventDefault(); recording ? stopRec() : startRec(); }
   else if (e.key === 't' || e.key === 'T') tap();
   else if (e.key === 'm' || e.key === 'M') (practice ? stopPractice() : startPractice());

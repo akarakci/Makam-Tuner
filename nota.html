@@ -84,7 +84,8 @@
     .r1 h1 { flex: 1; }
     .r1 h1 { white-space: nowrap; }
     #rec { min-width: 0; flex: 1 1 100%; order: 10; padding: 10px; font-size: 16px; }
-    #clear, #xml, #metroBtn { order: 11; flex: 1 1 0; }
+    #clear, #xml, #pdf, #metroBtn { order: 11; flex: 1 1 0; }
+    #xml, #pdf, #metroBtn, #clear { padding: 7px 6px; }
     button { padding: 7px 10px; font-size: 13px; }
     select, input { font-size: 14px; min-width: 0; }
     label { font-size: 10px; }
@@ -98,6 +99,32 @@
     .hint { padding: 0 6px; }
   }
 
+  #editBar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 30;
+             display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px;
+             width: max-content; max-width: calc(100vw - 16px); padding: 10px 12px; background: #2a2420;
+             border: 1px solid var(--accent); border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.55); }
+  #editBar[hidden] { display: none; }
+  #editBar .lbl { font-weight: 600; min-width: 80px; text-align: center; }
+  #editBar .grp, #editBar .durs { display: flex; gap: 4px; align-items: center; }
+  #editBar button { padding: 6px 10px; }
+  #editBar .durs button { padding: 3px 6px; line-height: 0; }
+  #editBar .durs button.auto { line-height: 1.4; font-size: 12px; padding: 6px 8px; }
+  #editBar .durs button.on { border-color: var(--accent); color: var(--accent); background: #3a2f22; }
+  #editBar .del { color: var(--warn); }
+  #editBar select { min-width: 130px; }
+  body.editing main { padding-bottom: 170px; }
+  #score .nh { cursor: pointer; }
+  #printArea { display: none; }
+  @media print {
+    @page { size: A4; margin: 14mm 12mm 16mm; }
+    html, body { background: #fff !important; }
+    body { display: block; min-height: 0; color: #000; }
+    body > *:not(#printArea) { display: none !important; }
+    #printArea { display: block; color: var(--paper-ink); --paper-ink: #000; --paper-dim: #666; --live: #000; }
+    #printArea .ptitle { font: 600 20pt/1.2 "Iowan Old Style", Palatino, Georgia, serif; text-align: center; margin: 0 0 1.5mm; }
+    #printArea .psub { font: 10pt/1.3 "Iowan Old Style", Palatino, Georgia, serif; text-align: center; color: #555; margin: 0 0 6mm; }
+    #printArea svg { display: block; width: 100%; height: auto; break-inside: avoid; page-break-inside: avoid; }
+  }
 </style>
 </head>
 <body>
@@ -110,6 +137,7 @@
     <button id="rec" type="button"></button>
     <button id="clear" type="button" data-t="clear"></button>
     <button id="xml" type="button" data-t="export"></button>
+    <button id="pdf" type="button" data-t="pdf"></button>
     <button id="gear" type="button" aria-expanded="false" title="">⚙︎</button>
   </div>
   <div class="row">
@@ -157,6 +185,14 @@
   </div>
   <div class="hint" id="hint"></div>
 </main>
+<div id="editBar" hidden>
+  <span class="lbl" id="editLbl"></span>
+  <span class="grp"><button id="ePrev" type="button" title="←">‹</button><button id="eNext" type="button" title="→">›</button></span>
+  <span class="grp"><select id="ePerde"></select><button id="eDown" type="button" title="↓">▼</button><button id="eUp" type="button" title="↑">▲</button></span>
+  <span class="durs" id="eDurs"></span>
+  <span class="grp"><button id="eDel" class="del" type="button" data-t="del"></button><button id="eUndo" type="button" data-t="undo"></button><button id="eClose" type="button" aria-label="✕">✕</button></span>
+</div>
+<div id="printArea"></div>
 <script type="module" src="nota.js"></script>
 </body>
 </html>

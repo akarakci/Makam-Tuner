@@ -117,7 +117,7 @@ koma position, with Rast = Sol and 53 komas per octave:
 
 Examples: Kürdi = Si ♭5, Dik Kürdi = Si ♭4, Segâh = Si ♭1, Eviç = Fa ♯4, Dik Acem = Fa ♯1,
 Mâhur = Fa ♯5. "Nim" perdes are bakiye sharps (Nim Hicaz = Do ♯4), plain ones küçük mücenneb
-sharps (Hicaz = Do ♯5), "Dik" perdes koma flats of the next note (Dik Hicaz = Re ♭1).
+sharps (Hisar = Re ♯5), except Hicaz, a bakiye flat of the next note (Re ♭4), "Dik" perdes koma flats of the next note (Dik Hicaz = Re ♭1).
 A position that has no AEU accidental is shown with its koma offset, e.g. "Si −2".
 
 To spell a perde differently, add `"nota"` to it (in the düzen or in `extra_perdes`), written as
@@ -154,3 +154,16 @@ change are remembered on the device. `nota.html?demo` plays a synthetic ney inst
 
 It reads `"usuller"` and each makam's `"donanim"` from `makam_data.json`, as described in the Python app's README.
 
+### Editing the score
+
+After recording, tap or click a note: it turns blue and an edit bar opens at the bottom of the screen.
+
+* **Perde**: choose from the menu (the current makam's perdes), or ▼ ▲ to step down or up.
+* **Length**: the note buttons set the written length; **Oto** goes back to the length worked out from the
+  playing. A shorter note leaves a rest; a longer one moves everything after it later.
+* **Sil** deletes the note; **↶ Geri al** undoes the last edit (any number of times); **‹ ›** select the previous/next note.
+* Keys: ↑ ↓ perde, ← → previous/next note, 1–8 length (16th, 8th, dotted 8th, quarter, dotted quarter, half,
+  dotted half, whole), 0 automatic length, Delete or Backspace, Ctrl/Cmd+Z, Esc.
+
+Edits belong to the played notes, so they stay when the tempo, usul, shortest note or grid shift is changed
+afterwards, and they go into the MusicXML and the PDF. Starting a new recording or **Temizle** clears them.
